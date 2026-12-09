@@ -6,6 +6,6 @@ real sizes, real build order, every piece modelled, then baked down to light gam
 | Asset | Status |
 |---|---|
 | [`watchtower/`](watchtower/) U1 · The Broken Watchtower | Full model + 40k and 10k game versions |
-| `gatehouse/` U4 · Castle Gatehouse | In progress |
+| [`gatehouse/`](gatehouse/) U4 · Castle Gatehouse | Full model, walkable at 2 m tall: doorways into both towers, stair to the roof |
 
 `references/` holds the Thariea reference sheets the models are built from.
