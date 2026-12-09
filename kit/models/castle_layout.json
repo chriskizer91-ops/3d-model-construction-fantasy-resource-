@@ -1,0 +1,401 @@
+{
+ "layout": [
+  {
+   "piece": "gate_block",
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower",
+   "x": -8,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower",
+   "x": 8,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower_corner",
+   "x": -24,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower_corner",
+   "x": 24,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "tower_corner",
+   "x": -24,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "tower_ruin",
+   "x": 24,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_8m",
+   "x": -20,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "wall_8m",
+   "x": 12,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "wall_8m",
+   "x": -24,
+   "y": 0,
+   "z": -36,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "wall_8m",
+   "x": 24,
+   "y": 0,
+   "z": -4,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_broken_8m",
+   "x": -24,
+   "y": 0,
+   "z": -28,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "wall_8m",
+   "x": 24,
+   "y": 0,
+   "z": -12,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_8m",
+   "x": -24,
+   "y": 0,
+   "z": -20,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "wall_broken_8m",
+   "x": 24,
+   "y": 0,
+   "z": -20,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_8m",
+   "x": -24,
+   "y": 0,
+   "z": -12,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "wall_8m",
+   "x": 24,
+   "y": 0,
+   "z": -28,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_8m",
+   "x": 20,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_8m",
+   "x": 12,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_broken_8m",
+   "x": 4,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_8m",
+   "x": -4,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_8m",
+   "x": -12,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "keep_great_hall",
+   "x": 0,
+   "y": 0,
+   "z": -24,
+   "rotY_deg": 0
+  }
+ ],
+ "snaps": {
+  "wall_4m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     4,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_8m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     8,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_broken_8m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     8,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_corner": [
+   {
+    "at": [
+     -1.2,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     0,
+     0,
+     -1.2
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ]
+   }
+  ],
+  "tower": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     -4,
+     9,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "tower_corner": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     0,
+     9,
+     -4
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "tower_ruin": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     0,
+     9,
+     -4
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "gate_block": [
+   {
+    "at": [
+     -4,
+     9,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ],
+    "kind": "tower"
+   },
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "tower"
+   }
+  ],
+  "keep_great_hall": [
+   {
+    "at": [
+     0,
+     0,
+     12
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "entry"
+   }
+  ],
+  "prop_banner": []
+ },
+ "grid_m": 1,
+ "wall_walk_m": 9.0
+}

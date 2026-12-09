@@ -1,0 +1,46 @@
+{
+ "stone_wall": {
+  "metres": [
+   5.0,
+   2.5
+  ],
+  "note": "cut straight from his gate-passage painting on its own joint lines; 6 courses"
+ },
+ "stone_wall_inside": {
+  "metres": [
+   5.0,
+   2.5
+  ],
+  "note": "same, a shade darker and warmer for insides"
+ },
+ "flagstones": {
+  "metres": 3.0,
+  "note": "flagstones with moss in the joints"
+ },
+ "rubble": {
+  "metres": 2.0,
+  "note": "rubble: stones cut from his painted wall, shaded as rough lumps"
+ },
+ "wood_planks": {
+  "metres": 2.0,
+  "note": "weathered planks, colours from his painted door, greyed with age"
+ },
+ "wood_beam": {
+  "metres": 2.0,
+  "note": "weathered planks, colours from his painted door, greyed with age"
+ },
+ "ground_moss": {
+  "metres": 4.0,
+  "note": "moss, grass and earth, colours from his ground"
+ },
+ "iron": {
+  "metres": 1.0,
+  "note": "dark iron with rust"
+ },
+ "banner": {
+  "note": "cut out of his picture, transparent background"
+ },
+ "ivy_cards": {
+  "note": "ivy and wisteria for hanging cards, transparent background"
+ }
+}

@@ -7,5 +7,6 @@ real sizes, real build order, every piece modelled, then baked down to light gam
 |---|---|
 | [`watchtower/`](watchtower/) U1 · The Broken Watchtower | Full model + 40k and 10k game versions |
 | [`gatehouse/`](gatehouse/) U4 · Castle Gatehouse | Full model, walkable at 2 m tall: doorways into both towers, stair to the roof |
+| [`kit/`](kit/) The Ruin Kit | Modular pieces that snap together on a 1 m grid (walls, broken wall, corner, towers, ruined tower, gate block, great-hall keep) sharing one 959 KB texture pack; demo castle 2.6 MB; full-size texture masters kept |
 
 `references/` holds the Thariea reference sheets the models are built from.

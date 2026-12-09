@@ -1,0 +1,215 @@
+// KIT VIEWER — builds every piece once, then places copies (instances) to make a castle.
+// One small texture pack is shared by every piece; each copy costs only a position.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { PIECES, STD } from './pieces.js';
+import { makeCollider, Walker } from './walk.js';
+import { TEX } from './tex_data.js';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+
+// material key → texture files in the pack
+const MAT = {
+  stone: { t: 'stone_wall', rough: 0.95 }, stoneIn: { t: 'stone_wall_inside', rough: 0.95 }, dressed: { t: 'stone_wall', rough: 0.85, tint: [1.42, 1.36, 1.38] },
+  flag: { t: 'flagstones', rough: 0.95 }, rubble: { t: 'rubble', rough: 1 }, wood: { t: 'wood_planks', rough: 0.85 }, beam: { t: 'wood_beam', rough: 0.85 },
+  iron: { t: 'iron', rough: 0.55, metal: 0.7 }, ground: { t: 'ground_moss', rough: 1 },
+  ivy: { map: 'ivy_cards', alpha: true }, banner: { map: 'banner', alpha: true },
+  gold: { color: 0xc9a35a, rough: 0.4, metal: 0.8 }, glow: { glow: true }, enamel: { color: 0x7a1030, rough: 0.3 },
+};
+const NOSHADOW = new Set(['glow', 'ivy']);
+const NOCOLLIDE = new Set(['glow', 'ivy', 'banner']);
+
+function loadTex(name, srgb, aniso) {
+  const t = new THREE.TextureLoader().load(TEX[name]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeMaterials(aniso) {
+  const out = {};
+  for (const [k, d] of Object.entries(MAT)) {
+    if (d.glow) { out[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, 0.4), side: THREE.DoubleSide, toneMapped: false }); continue; }
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 0.9, metalness: d.metal || 0 });
+    if (d.t) { m.map = loadTex(d.t + '_color', true, aniso); m.normalMap = loadTex(d.t + '_normal', false, aniso); m.normalScale.set(1.1, 1.1); }
+    if (d.map) { m.map = loadTex(d.map, true, aniso); m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
+    if (d.color) m.color.set(d.color);
+    if (d.tint) m.color.setRGB(...d.tint);
+    out[k] = m;
+  }
+  return out;
+}
+
+// ---- the demo castle, laid out on the 1 m grid ---------------------------------------------------
+// front wall at z = 0 (outside +z), gatehouse in the middle, corner towers at x = ±24, back at z = −40.
+const D = Math.PI / 180;
+export function castlePlan() {
+  const P = [];
+  const put = (piece, x, z, rotDeg = 0) => P.push({ piece, x, z, r: rotDeg * D });
+  // gatehouse = tower + gate block + tower
+  put('gate_block', 0, 0); put('tower', -8, 0); put('tower', 8, 0);
+  // corners (the corner tower turns its two doors to face the walls)
+  put('tower_corner', -24, 0, 0); put('tower_corner', 24, 0, 90); put('tower_corner', -24, -40, -90); put('tower_ruin', 24, -40, 180);
+  // front walls: tower faces at x = ±20 and ±12
+  put('wall_8m', -20, 0); put('wall_8m', 12, 0);
+  // side walls run along z; outside faces outward
+  const sideL = ['wall_8m', 'wall_broken_8m', 'wall_8m', 'wall_8m'], sideR = ['wall_8m', 'wall_8m', 'wall_broken_8m', 'wall_8m'];
+  for (let i = 0; i < 4; i++) { put(sideL[i], -24, -36 + i * 8, -90); put(sideR[i], 24, -4 - i * 8, 90); }
+  // back wall runs from x = 20 to −20, outside −z
+  const back = ['wall_8m', 'wall_8m', 'wall_broken_8m', 'wall_8m', 'wall_8m'];
+  for (let i = 0; i < 5; i++) put(back[i], 20 - i * 8, -40, 180);
+  put('keep_great_hall', 0, -24);
+  return P;
+}
+
+const VIEWS = {
+  three: { p: [-66, 50, 46], t: [2, 0, -20], fov: 34 },
+  front: { p: [0, 12, 64], t: [0, 7, -10], fov: 34 },
+  bird: { p: [0, 92, 8], t: [0, 0, -20], fov: 38 },
+  bailey: { p: [14, 16, -4], t: [-4, 5, -24], fov: 50 },
+  gate: { p: [-22, 14, 26], t: [0, 7, 0], fov: 34 },
+};
+
+export function startViewer(el) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(el.clientWidth, el.clientHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const sky = 0x2a1030; scene.background = new THREE.Color(sky); scene.fog = new THREE.Fog(sky, 90, 190);
+  const camera = new THREE.PerspectiveCamera(34, el.clientWidth / el.clientHeight, 0.3, 600);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 200;
+
+  scene.add(new THREE.HemisphereLight(0xb2a6dc, 0x2a2622, 1.05));
+  const key = new THREE.DirectionalLight(0xf4e8f2, 2.7); key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096); const sc = key.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 46; sc.bottom = -46; sc.near = 10; sc.far = 220;
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.05;
+  key.position.set(-40, 62, 46); key.target.position.set(0, 0, -20); scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xb48cff, 0.9); rim.position.set(40, 30, -70); scene.add(rim);
+
+  const mats = makeMaterials(renderer.capabilities.getMaxAnisotropy());
+  // build each piece once
+  const t0 = performance.now();
+  const built = {}; for (const [k, f] of Object.entries(PIECES)) built[k] = f();
+  const buildMs = performance.now() - t0;
+
+  // ground: a mossy field with a worn road to the gate
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), mats.ground.clone());
+  { const uv = ground.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 100, uv.getY(i) * 100);
+    const col = new Float32Array(uv.count * 3).fill(1.0); ground.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+  ground.receiveShadow = true; scene.add(ground);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(5, 40).rotateX(-Math.PI / 2), mats.flag.clone());
+  { const uv = road.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5 / 3, uv.getY(i) * 40 / 3);
+    road.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(0.85), 3)); }
+  road.position.set(0, 0.012, 22); road.receiveShadow = true; scene.add(road);
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(5, 9).rotateX(-Math.PI / 2), road.material);
+  { const uv = yard.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5 / 3, uv.getY(i) * 9 / 3);
+    yard.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(0.8), 3)); }
+  yard.position.set(0, 0.012, -7.5); yard.receiveShadow = true; scene.add(yard);
+
+  // ---- the castle: one InstancedMesh per (piece, material); copies share geometry and textures
+  const plan = castlePlan();
+  const castle = new THREE.Group(); castle.name = 'Castle'; scene.add(castle);
+  const byPiece = {}; for (const p of plan) (byPiece[p.piece] || (byPiece[p.piece] = [])).push(p);
+  const collideGeos = [];
+  let sceneTris = 0;
+  const hsh = (x, z) => { const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5; return s - Math.floor(s); };
+  for (const [name, list] of Object.entries(byPiece)) {
+    const B = built[name];
+    const mtx = list.map((p) => new THREE.Matrix4().makeRotationY(p.r).setPosition(p.x, 0, p.z));
+    for (const [mat, g] of Object.entries(B.meshes)) {
+      const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${name}__${mat}`;
+      mtx.forEach((m, i) => { im.setMatrixAt(i, m); const t = 0.92 + 0.12 * hsh(list[i].x, list[i].z); im.setColorAt(i, new THREE.Color(t, t, t * 0.98)); });
+      im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = mat !== 'glow';
+      im.computeBoundingSphere(); castle.add(im);
+      sceneTris += g.attributes.position.count / 3 * list.length;
+      if (!NOCOLLIDE.has(mat)) for (const m of mtx) collideGeos.push(g.clone().applyMatrix4(m));
+    }
+  }
+  // ---- the shelf: one piece at a time, on its own
+  const shelf = new THREE.Group(); shelf.visible = false; scene.add(shelf);
+  function showPiece(name) {
+    shelf.clear(); const B = built[name];
+    for (const [mat, g] of Object.entries(B.meshes)) { const m = new THREE.Mesh(g, mats[mat]); m.castShadow = !NOSHADOW.has(mat); m.receiveShadow = true; shelf.add(m); }
+    const bb = new THREE.Box3().setFromObject(shelf), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
+    const rad = s.length() / 2, d = rad / Math.sin((34 / 2) * Math.PI / 180) / Math.min(1, camera.aspect) * 0.95;
+    controls.target.copy(c); camera.fov = 34; camera.position.set(c.x - d * 0.6, c.y + d * 0.38, c.z + d * 0.7);
+    camera.updateProjectionMatrix(); controls.update(); scene.fog.near = d * 1.5; scene.fog.far = d * 4; dirty = 3;
+    return { tris: B.tris, size: s, snaps: B.snaps };
+  }
+  function setMode(m) { castle.visible = m === 'castle'; road.visible = yard.visible = castle.visible; shelf.visible = m === 'shelf'; dirty = 3; }
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(el.clientWidth, el.clientHeight), 0.45, 0.5, 0.92));
+  composer.addPass(new OutputPass());
+
+  let dirty = 3;
+  controls.addEventListener('change', () => { dirty = 2; });
+  function setView(name) {
+    const v = VIEWS[name]; if (!v) return;
+    camera.fov = v.fov; controls.target.set(...v.t);
+    const k = Math.pow(Math.max(1, 0.9 / camera.aspect), 0.75);
+    camera.position.set(v.t[0] + (v.p[0] - v.t[0]) * k, v.t[1] + (v.p[1] - v.t[1]) * k, v.t[2] + (v.p[2] - v.t[2]) * k);
+    const dist = camera.position.distanceTo(controls.target); scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.6;
+    camera.near = 0.3; camera.updateProjectionMatrix(); controls.update(); dirty = 3;
+  }
+  function resize() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = 2; }
+  window.addEventListener('resize', resize);
+
+  // ---- walk mode
+  const collider = makeCollider(collideGeos);
+  const walker = new Walker(camera, renderer.domElement, collider);
+  let walking = false, last = performance.now();
+  const SPOTS = {
+    road: [0, 0, 22, 0], bailey: [-6, 0, -6, 0.5], keep: [0, 0, -14, 0],
+    tower: [-8, 0.15, -1.2, Math.PI], wall: [-16, STD.walk, 0, -Math.PI / 2],
+  };
+  function setWalk(on, spot = 'road') {
+    walking = on; walker.on = on; controls.enabled = !on;
+    if (on) { setMode('castle'); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
+    else setView('three');
+    dirty = 3;
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (walking) { walker.update(dt); composer.render(); return; }
+    controls.update(); if (dirty > 0) { composer.render(); dirty--; }
+  }
+  setView('three'); frame();
+  // ---- export: geometry-only files (textures are wired to the shared pack afterwards, in Python)
+  const plainMat = {}; const pm = (k) => plainMat[k] || (plainMat[k] = Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true }), { name: k }));
+  const toB64 = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const glb = (obj) => new Promise((res, rej) => new GLTFExporter().parse(obj, (b) => res(toB64(b)), rej, { binary: true }));
+  function pieceGroup(name) { const g = new THREE.Group(); g.name = name; for (const [mat, geo] of Object.entries(built[name].meshes)) { const m = new THREE.Mesh(geo, pm(mat)); m.name = `${name}_${mat}`; g.add(m); } return g; }
+  async function exportAll() {
+    const out = { pieces: {} };
+    for (const k of Object.keys(built)) out.pieces[k] = await glb(pieceGroup(k));
+    // every piece side by side, 4 m apart
+    const row = new THREE.Group(); row.name = 'RuinKit_AllPieces'; let x = 0;
+    for (const k of Object.keys(built)) { const g = pieceGroup(k); const bb = new THREE.Box3().setFromObject(g); g.position.x = x - bb.min.x; x += bb.max.x - bb.min.x + 4; row.add(g); }
+    out.all = await glb(row);
+    // the castle: one instanced mesh per piece+material (EXT_mesh_gpu_instancing)
+    const c = new THREE.Group(); c.name = 'RuinKit_Castle';
+    for (const im of castle.children) { const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
+    out.castle = await glb(c);
+    out.layout = castlePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
+    out.snaps = Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.snaps]));
+    return out;
+  }
+  const stats = {
+    buildMs, sceneTris, copies: plan.length, kinds: Object.keys(byPiece).length,
+    pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])),
+    used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])),
+  };
+  return {
+    renderer, scene, camera, controls, built, stats, exportAll, setView, setMode, showPiece, setWalk, walker, collider,
+    get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); composer.render(); },
+  };
+}

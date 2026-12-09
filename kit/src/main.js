@@ -1,0 +1,90 @@
+import { startViewer } from './kitapp.js';
+
+const css = `
+#ui{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(to top,rgba(20,7,20,.92),rgba(20,7,20,.55) 70%,rgba(20,7,20,0));font:14px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;color:#eadcf0}
+#ttl{position:fixed;left:14px;top:12px;font:600 15px/1.2 Georgia,serif;letter-spacing:.06em;color:#f0e2f4;text-shadow:0 1px 6px #000;pointer-events:none}
+#ttl small{display:block;font:400 11px/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#sub::-webkit-scrollbar{display:none}#sub .chip{flex:none}
+.chip{border:1px solid rgba(234,220,240,.28);background:rgba(40,18,38,.6);color:#eadcf0;border-radius:16px;padding:6px 11px;font:inherit;cursor:pointer;min-height:34px}
+.chip.on{background:#c9a35a;border-color:#c9a35a;color:#1a1008}
+#note{font-size:12.5px;opacity:.8;min-height:1.3em}
+#panel{position:fixed;right:12px;top:58px;max-width:min(320px,80vw);max-height:60vh;overflow:auto;background:rgba(24,9,22,.9);border:1px solid rgba(234,220,240,.2);
+  border-radius:10px;padding:10px 12px;font:12.5px/1.5 system-ui,sans-serif;color:#eadcf0;display:none}
+#panel td:last-child{text-align:right;padding-left:14px;font-variant-numeric:tabular-nums}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#eadcf0;font:15px Georgia,serif;letter-spacing:.05em;background:#2a1030}
+#joy{position:fixed;left:22px;bottom:calc(84px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:1.5px solid rgba(234,220,240,.35);
+  background:rgba(30,12,28,.35);display:none;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(234,220,240,.55)}
+#hint{position:fixed;left:50%;top:56px;transform:translateX(-50%);font:12.5px system-ui,sans-serif;color:#eadcf0;opacity:.75;display:none;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,240,250,.6);display:none;pointer-events:none}
+`;
+document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+document.body.insertAdjacentHTML('beforeend', `
+<div id="load">Laying out the pieces…</div>
+<div id="ttl">The Ruin Kit<small>Thariea · pieces that snap together</small></div>
+<div id="hint">Drag to look · stick or W A S D to walk · Shift runs</div><div id="cross"></div>
+<div id="panel"></div><div id="joy"><i></i></div>
+<div id="ui">
+  <div class="row" id="modes"></div>
+  <div class="row" id="sub"></div>
+  <div id="note"></div>
+</div>`);
+
+const NICE = { wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
+  tower_ruin: 'Ruined tower', gate_block: 'Gate block', keep_great_hall: 'Keep (great hall)', prop_banner: 'Banner' };
+
+setTimeout(() => {
+  try {
+    const V = startViewer(document.getElementById('view'));
+    window.__tw = V; window.__twReady = true;
+    document.getElementById('load').remove();
+    const modes = document.getElementById('modes'), sub = document.getElementById('sub'), note = document.getElementById('note');
+    const joy = document.getElementById('joy'), knob = joy.querySelector('i'), hint = document.getElementById('hint'), cross = document.getElementById('cross'), panel = document.getElementById('panel');
+    const fmt = (n) => Math.round(n).toLocaleString();
+    const chips = (host, list, onPick, onIdx = 0) => {
+      host.innerHTML = '';
+      list.forEach(([k, label], i) => { const b = document.createElement('button'); b.className = 'chip' + (i === onIdx ? ' on' : ''); b.textContent = label;
+        b.onclick = () => { host.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); onPick(k); }; host.appendChild(b); });
+    };
+    const walkUI = (on) => { joy.style.display = on ? 'block' : 'none'; hint.style.display = cross.style.display = on ? 'block' : 'none'; };
+    function castle() {
+      V.setWalk(false); V.setMode('castle'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['three', '¾'], ['front', 'Front'], ['gate', 'Gatehouse'], ['bailey', 'Inside'], ['bird', 'From above']], (k) => V.setView(k));
+      V.setView('three');
+      note.textContent = `${V.stats.copies} copies of ${V.stats.kinds} pieces make this castle.`;
+    }
+    function shelf() {
+      V.setWalk(false); V.setMode('shelf'); walkUI(false);
+      const pick = (k) => { const s = V.showPiece(k); note.textContent = `${NICE[k]}: ${fmt(s.tris)} triangles · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; };
+      chips(sub, Object.keys(V.built).map((k) => [k, NICE[k] || k]), pick); pick(Object.keys(V.built)[0]);
+    }
+    function walk() {
+      walkUI(true); panel.style.display = 'none';
+      chips(sub, [['road', 'Road'], ['bailey', 'Courtyard'], ['keep', 'Hall door'], ['tower', 'Gate tower'], ['wall', 'Wall walk']], (k) => V.setWalk(true, k));
+      V.setWalk(true, 'road');
+      note.textContent = 'You are 2 m tall. Gate towers have doors from the courtyard; their stairs climb to the wall walk.';
+    }
+    function size() {
+      const st = V.stats;
+      panel.innerHTML = '<b>Pieces in this castle</b><table>' + Object.entries(st.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
+        `<tr><td><b>Triangles drawn</b></td><td><b>${fmt(st.sceneTris)}</b></td></tr></table>` +
+        `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+    chips(modes, [['castle', 'Castle'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['size', 'Numbers']], (k) => {
+      if (k === 'size') { size(); return; }
+      ({ castle, shelf, walk })[k]();
+    });
+    // the Numbers chip is a toggle, not a mode: keep the mode chip lit
+    modes.lastChild.addEventListener('click', () => { modes.lastChild.classList.toggle('on', panel.style.display === 'block'); });
+    castle();
+    let jid = null;
+    const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
+    joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });
+    joy.addEventListener('pointermove', (e) => { if (e.pointerId === jid) setJ(e); });
+    const jend = (e) => { if (e.pointerId !== jid) return; jid = null; V.walker.joy.x = V.walker.joy.y = 0; V.walker.joyRun = false; knob.style.transform = ''; };
+    joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
+  } catch (e) { window.__twError = String(e && e.stack || e); console.error(e); document.getElementById('load').textContent = 'Could not build: ' + e.message; }
+}, 30);
