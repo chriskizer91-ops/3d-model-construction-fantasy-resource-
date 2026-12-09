@@ -266,32 +266,59 @@ function ground(Y) {
   B.pieces++;
 }
 function rubble(Y) {
+  // fallen stones are dropped one at a time onto a height map: each lands on what is already there,
+  // slides down anything steeper than ~35° (real rubble's angle of repose) and tilts to what it rests on
   const B = Y.get('rubble', 5, 'stone');
-  const H = new Map(); const key = (x, z) => Math.round(x / 0.2) + ',' + Math.round(z / 0.2);
-  const hAt = (x, z) => H.get(key(x, z)) || 0;
-  const clear = (x, z) => Math.abs(x) < 3.2 && Math.abs(z) < G.BZ + 7 || TOWERS.some((T) => Math.hypot(x - T.cx, z - T.cz) < G.R + 0.2) ||
-    Math.abs(z) < 1.2 && Math.abs(x) < G.TX;
+  const CELL = 0.15, HALF = 24, N = Math.ceil(2 * HALF / CELL), H = new Float32Array(N * N);
+  const idx = (x, z) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? -1 : i * N + j; };
+  const solid = (x, z) => TOWERS.some((T) => Math.hypot(x - T.cx, z - T.cz) < towerR(0) + 0.05) || (Math.abs(x) < G.BX + 0.05 && Math.abs(z) < G.BZ + 0.05) ||
+    CURTAIN.some((C) => { const dx = x - C.x0, dz = z - C.z0, u = dx * C.dir[0] + dz * C.dir[1], v = Math.abs(dx * C.dir[1] - dz * C.dir[0]); return u > -0.5 && u < C.len && v < C.thick / 2 + 0.05 && curtainTop(C, u) > 0.6; });
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = -HALF + (i + 0.5) * CELL, z = -HALF + (j + 0.5) * CELL; H[i * N + j] = solid(x, z) ? 99 : 0; }
+  const clear = (x, z) => Math.abs(x) < 3.2 && Math.abs(z) < G.BZ + 7;
+  const support = (x, z, sx, sz, c, s) => {
+    const samp = []; let mx = -99, mn = 99;
+    for (let u = -1; u <= 1; u += 0.5) for (let v = -1; v <= 1; v += 0.5) {
+      const k = idx(x + (u * sx / 2) * c + (v * sz / 2) * s, z - (u * sx / 2) * s + (v * sz / 2) * c); const y = k < 0 ? 0 : H[k];
+      samp.push([u, v, y]); mx = Math.max(mx, y); mn = Math.min(mn, y);
+    }
+    return { samp, mx, mn };
+  };
   const drop = (x, z, sx, sy, sz, yaw) => {
-    let h = 0; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) h = Math.max(h, hAt(x + u * sx / 2, z + v * sz / 2));
-    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((R() - 0.5) * 0.4, yaw, (R() - 0.5) * 0.4, 'YXZ')).setPosition(x, h + sy / 2 - 0.05, z);
-    addRubble(B, m, sx, sy, sz, R(), { lumpy: 0.06, seg: 3, colorOpts: { moss: 0.05, shade: 0.85 } });
-    for (let u = -sx / 2; u <= sx / 2; u += 0.2) for (let v = -sz / 2; v <= sz / 2; v += 0.2) H.set(key(x + u, z + v), h + sy * 0.9);
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    let S;
+    for (let k = 0; k < 16; k++) {
+      S = support(x, z, sx, sz, c, s);
+      if (S.mx > 50) { // landed against a wall: slide away from it
+        let lo = S.samp[0]; for (const q of S.samp) if (q[2] < lo[2]) lo = q;
+        const du = lo[0] * sx / 2, dv = lo[1] * sz / 2, dx = du * c + dv * s, dz = -du * s + dv * c, L = Math.hypot(dx, dz) || 1;
+        x += dx / L * 0.25; z += dz / L * 0.25; continue;
+      }
+      if (S.mx - S.mn < Math.max(sx, sz) * 0.62) break;
+      let lo = S.samp[0]; for (const q of S.samp) if (q[2] < lo[2]) lo = q;
+      const du = lo[0] * sx / 2, dv = lo[1] * sz / 2, dx = du * c + dv * s, dz = -du * s + dv * c, L = Math.hypot(dx, dz) || 1;
+      x += dx / L * 0.2; z += dz / L * 0.2;
+      if (k === 15) return;
+    }
+    if (S.mx > 50 || clear(x, z)) return;
+    let su = 0, sv = 0, suy = 0, svy = 0, sy0 = 0;
+    for (const [u, v, y] of S.samp) { su += u * u; sv += v * v; suy += u * y; svy += v * y; sy0 += y; }
+    const gu = clamp(suy / su / (sx / 2), -0.7, 0.7), gv = clamp(svy / sv / (sz / 2), -0.7, 0.7);
+    const yBase = Math.max(sy0 / S.samp.length, S.mx - 0.1) - 0.05;
+    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan(gv) + (R() - 0.5) * 0.12, yaw, -Math.atan(gu) + (R() - 0.5) * 0.12, 'YXZ'));
+    m.setPosition(x, yBase + sy / 2, z);
+    addRubble(B, m, sx, sy, sz, R(), { lumpy: 0.06, seg: 3, colorOpts: { moss: 0.1, shade: 0.85 } });
+    const top = yBase + sy * 0.92;
+    for (let u = -sx / 2; u <= sx / 2; u += CELL * 0.7) for (let v = -sz / 2; v <= sz / 2; v += CELL * 0.7) { const k = idx(x + u * c + v * s, z - u * s + v * c); if (k >= 0 && H[k] < 50) H[k] = Math.max(H[k], top); }
     Y.count('Fallen stones');
   };
-  // under the broken parapet of the right tower and the ends of the curtain walls
-  const sources = [[TOWERS[1].cx + 1.8, 5.2, 1.9, 80], [TOWERS[1].cx + 4.4, 1.6, 1.8, 40], ...CURTAIN.map((C) => [C.x0 + C.dir[0] * 6.2, C.z0 + C.dir[1] * 6.2, 1.8, 45]), [-9.5, 3.2, 1.6, 25], [8.6, -4.5, 1.5, 22]];
+  // under the broken parapet of the right tower, at the broken ends of the curtain walls, round every foot
+  const sources = [[TOWERS[1].cx + 1.6, 4.6, 1.5, 70], ...CURTAIN.map((C) => [C.x0 + C.dir[0] * 6.4, C.z0 + C.dir[1] * 6.4, 1.3, 50]), ...CURTAIN.map((C) => [C.x0 + C.dir[0] * 3.5 + C.dir[1] * 1.4, C.z0 + C.dir[1] * 3.5 - C.dir[0] * 1.4, 1.2, 20])];
   for (const [cx, cz, spread, n] of sources) for (let i = 0; i < n; i++) {
-    const x = cx + R.gauss() * spread, z = cz + R.gauss() * spread;
-    if (clear(x, z)) continue;
-    const s = 0.7 + R() * 0.6;
-    drop(x, z, 0.52 * s, 0.4 * s, 0.44 * s, R() * 6.3);
+    const s = 0.7 + R() * 0.6; drop(cx + R.gauss() * spread, cz + R.gauss() * spread, 0.52 * s, 0.4 * s, 0.44 * s, R() * 6.3);
   }
-  // scattered stones round every foot
-  for (let i = 0; i < 70; i++) {
-    const T = TOWERS[i % 2]; const a = R() * Math.PI * 2, r = G.R + 0.5 + Math.abs(R.gauss()) * 1.2;
-    const x = T.cx + r * Math.sin(a), z = T.cz + r * Math.cos(a);
-    if (clear(x, z)) continue;
-    const s = 0.45 + R() * 0.6; drop(x, z, 0.5 * s, 0.38 * s, 0.42 * s, R() * 6.3);
+  for (let i = 0; i < 90; i++) {
+    const T = TOWERS[i % 2]; const a = R() * Math.PI * 2, r = towerR(0) + 0.4 + Math.abs(R.gauss()) * 1.3;
+    const s = 0.45 + R() * 0.6; drop(T.cx + r * Math.sin(a), T.cz + r * Math.cos(a), 0.5 * s, 0.38 * s, 0.42 * s, R() * 6.3);
   }
 }
 

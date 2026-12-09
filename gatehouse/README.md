@@ -20,6 +20,16 @@ built stone by stone with the same logic as the watchtower, and walkable as a 2 
 * Left tower: 60-step spiral stair (rise 0.236 m) to a roof platform at 14.2 m, through a hatch sized for a 2 m person
 * Right tower: roof gone, parapet broken, stair broken off at step 25
 
+## Ruin rules
+
+* A stone stays up only if there is stone under at least half of it; a lone stone left on a broken edge with fallen
+  stones on both sides falls too. No floating stones.
+* Fallen stones are dropped one at a time onto a height map: each lands on what is already there, slides off anything
+  steeper than about 35° (rubble's angle of repose) and tilts to what it rests on.
+* The side walls run out sideways from the towers, windows to the front, as in the hero picture
+  (`collections/altar-pieces-and-places/art/u4-out-the-castle-gatehouse.png` in the Fantasy Item Modeling Resource repo).
+* The full-detail `.glb` in `models/` is from before these rules; re-export from the viewer's code to update it.
+
 ## Walk mode
 
 You walk as a 2 m person: eyes at 1.86 m, 0.64 m wide at the shoulders, able to step up 0.5 m.

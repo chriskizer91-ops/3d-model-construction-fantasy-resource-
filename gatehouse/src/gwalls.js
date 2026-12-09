@@ -34,36 +34,51 @@ function free(lo, hi, zs) {
 }
 const stoneOpts = (seed, extra = {}) => ({ seed, nu: 9, nv: 6, bevel: 0.03 + seed * 0.015, pillow: 0.014 + seed * 0.014, rough: 0.018, chip: seed > 0.7, ...extra });
 
+const overlap = (iv, a, b) => { let o = 0; for (const [p, q] of iv) o += Math.max(0, Math.min(b, q) - Math.max(a, p)); return o; };
+const touches = (iv, x) => iv.some(([p, q]) => Math.abs(p - x) < 0.02 || Math.abs(q - x) < 0.02);
 // ---- a flat face: origin o (x,z), t = along the face (to the right seen from outside), n = outward
 export function layFlat(Y, f) {
   const { o, t, n } = f;
   const L0 = (u0, y0) => (a, b, c) => [o[0] + t[0] * (u0 + a) + n[0] * c, y0 + b, o[1] + t[1] * (u0 + a) + n[1] * c];
+  let lostBelow = [];                    // stones that fell from the course below (ruin, not openings)
   for (const [ci, c] of COURSES.entries()) {
     if (c.y0 < (f.yMin ?? 0) - 0.01 || c.y1 > (f.yMax ?? 99) + 0.01) continue;
     const zs = f.zones ? f.zones(c.y0, c.y1) : [];
-    const start = (ci % 2 ? 0.27 : 0);
+    const cand = [], lost = [];
     for (const [a, b] of free(f.u0, f.u1, zs)) {
       for (const [s0, s1] of split(a, b, f.len || 0.55)) {
         const um = (s0 + s1) / 2;
         const top = f.top ? f.top(um) : 99;
-        const lost = c.y1 > top + 0.03;
-        if (lost) continue;
-        const wx = o[0] + t[0] * um, wz = o[1] + t[1] * um;
-        if (f.skip && f.skip(wx, wz, c.y0)) continue;
-        const B = Y.get(f.name || 'wallStones', f.stage || 2, 'stone');
-        const J = G.joint, seed = R();
-        const depth = typeof f.depth === 'function' ? f.depth(c) : (f.depth || 0.5);
-        addBlock(B, L0(s0 + J, c.y0 + J), s1 - s0 - 2 * J, c.y1 - c.y0 - 2 * J, depth, stoneOpts(seed, { colorOpts: f.colorOpts || {}, nu: c.plinth ? 11 : 9 }));
-        Y.count('Wall stones');
+        // a stone stays only below the break line and with stone under at least half of it
+        if (c.y1 > top + 0.03 || overlap(lostBelow, s0, s1) > 0.5 * (s1 - s0)) { lost.push([s0, s1]); continue; }
+        cand.push([s0, s1]);
       }
     }
+    // a lone stone left standing on a broken edge, with fallen stones on both sides, falls too
+    const keep = cand.filter(([s0, s1]) => { const iso = touches(lost, s0) && touches(lost, s1); if (iso) lost.push([s0, s1]); return !iso; });
+    for (const [s0, s1] of keep) {
+      const um = (s0 + s1) / 2;
+      const wx = o[0] + t[0] * um, wz = o[1] + t[1] * um;
+      if (f.skip && f.skip(wx, wz, c.y0)) continue;
+      const B = Y.get(f.name || 'wallStones', f.stage || 2, 'stone');
+      const J = G.joint, seed = R();
+      const depth = typeof f.depth === 'function' ? f.depth(c) : (f.depth || 0.5);
+      addBlock(B, L0(s0 + J, c.y0 + J), s1 - s0 - 2 * J, c.y1 - c.y0 - 2 * J, depth, stoneOpts(seed, { colorOpts: f.colorOpts || {}, nu: c.plinth ? 11 : 9 }));
+      Y.count('Wall stones');
+    }
+    if (lost.length) Y.count('Stones fallen from the ruin', lost.length);
+    lostBelow = lost;
   }
 }
 
 // ---- a round tower face (outer side=+1, inner side=-1) ------------------------------------
+const ovDeg = (iv, a, b) => { let o = 0; for (const [p, q] of iv) for (const k of [-360, 0, 360]) o += Math.max(0, Math.min(b, q + k) - Math.max(a, p + k)); return o; };
+const touchDeg = (iv, x) => iv.some(([p, q]) => [-360, 0, 360].some((k) => Math.abs(p + k - x) < 0.6 || Math.abs(q + k - x) < 0.6));
 function layRing(Y, T, side, f) {
+  let lostBelow = [];
   for (const [ci, c] of COURSES.entries()) {
     if (c.y0 < f.yMin - 0.01 || c.y1 > f.yMax + 0.01) continue;
+    const cand = [], lost = [];
     const ym = (c.y0 + c.y1) / 2, r = f.rFace(ym);
     const zs = (f.zones ? f.zones(c.y0, c.y1, r) : []);
     const target = side > 0 ? 0.52 : 0.46;
@@ -74,7 +89,14 @@ function layRing(Y, T, side, f) {
       for (let k = 0; k < n; k++) {
         const t0 = a + (b - a) * (k + (k ? (R() - 0.5) * 0.35 : 0)) / n, t1 = a + (b - a) * (k + 1 + (k < n - 1 ? (R() - 0.5) * 0.35 : 0)) / n;
         const thc = (t0 + t1) / 2;
-        if (c.y1 > f.top(thc) + 0.03) continue;
+        if (c.y1 > f.top(thc) + 0.03 || ovDeg(lostBelow, t0, t1) > 0.5 * (t1 - t0)) { lost.push([t0, t1]); continue; }
+        cand.push([t0, t1]);
+      }
+    }
+    for (const [t0, t1] of cand) {
+      if (touchDeg(lost, t0) && touchDeg(lost, t1)) { lost.push([t0, t1]); continue; }
+      {
+        const thc = (t0 + t1) / 2;
         const wx = T.cx + r * Math.sin(thc * D2R), wz = T.cz + r * Math.cos(thc * D2R);
         if (f.skip && f.skip(wx, wz, c.y0)) continue;
         const gap = G.joint / r / D2R;
@@ -87,6 +109,8 @@ function layRing(Y, T, side, f) {
         Y.count('Wall stones');
       }
     }
+    if (lost.length) Y.count('Stones fallen from the ruin', lost.length);
+    lostBelow = lost;
   }
 }
 

@@ -71,9 +71,10 @@ export function pointedHalfWidth(w, spring, y) {
 
 // ruined curtain walls running back and out from each tower
 export const CURTAIN = TOWERS.map((T) => {
-  const a = (T.side < 0 ? -118 : 118) * D2R;
+  // they run out sideways from each tower (and a little back), windows facing the front, as in the hero picture
+  const a = (T.side < 0 ? -100 : 100) * D2R;
   const x0 = T.cx + (G.R - 0.4) * Math.sin(a), z0 = T.cz + (G.R - 0.4) * Math.cos(a);
-  const dir = [T.side * 0.62, -0.78]; const L = Math.hypot(...dir); dir[0] /= L; dir[1] /= L;
+  const dir = [T.side * 0.93, -0.36]; const L = Math.hypot(...dir); dir[0] /= L; dir[1] /= L;
   return { T, x0, z0, dir, len: 6.8, thick: 1.2, win: { u: 3.4, w: 1.05, y0: 1.3, spring: 3.0 } };
 });
 export function curtainTop(C, u) {
