@@ -46,20 +46,35 @@ function rubblePile(K, x, z, n, spread, r, mat = 'rubble') {
 // ---- WALLS -------------------------------------------------------------------------------------
 // local frame: runs along +x from 0 to len, outside faces +z, centred on z = 0
 export function wallStraight(len = 8, opts = {}) {
-  const K = new Kit(opts.ruin ? `wall_broken_${len}m` : `wall_${len}m`);
+  // opts: ruin (one breach, old 8 m piece) · breaches [{c, w}] · stairs [u0] · posterns [u] · buttress · name · endRuin
+  const K = new Kit(opts.name || (opts.ruin ? `wall_broken_${len}m` : `wall_${len}m`));
   const r = rng(opts.seed || len * 7 + (opts.ruin ? 3 : 0));
   const T = STD.thick, H = STD.walk;
+  let breaches = opts.breaches || [];
+  if (opts.ruin) breaches = [{ c: len * (0.4 + r() * 0.2), w: len * 0.5 }];
+  const ph = r() * 10;
+  const ruined = breaches.length > 0 || opts.endRuin;
   let top = H;
-  if (opts.ruin) {
-    // the wall has fallen in the middle: a breach down to ~2 m, ragged either side
-    const c = len * (0.4 + r() * 0.2);
-    const ph = r() * 10;
-    top = (u) => { const d = Math.abs(u - c) / (len * 0.5); return Math.min(H, 2.0 + (H - 2) * Math.pow(Math.min(1, Math.max(0, (d - 0.12) / 0.75)), 1.3) + 0.35 * Math.sin(u * 3.7 + ph) + 0.2 * Math.sin(u * 9.1 + ph * 2)); };
+  if (ruined) {
+    top = (u) => {
+      let h = H;
+      for (const b of breaches) { const d = Math.abs(u - b.c) / b.w; h = Math.min(h, 2.0 + (H - 2) * Math.pow(Math.min(1, Math.max(0, (d - 0.12) / 0.75)), 1.3)); }
+      if (opts.endRuin) h = Math.min(h, H - (H - 1.4) * Math.pow(Math.min(1, u / len), 0.7) + 1.1 * Math.sin(u * 2.1 + ph) * Math.min(1, u / 1.2) - 0.8 * Math.max(0, Math.sin(u * 5.3 + ph * 2)));   // falls away to a ragged stump
+      return Math.min(H, h + 0.35 * Math.sin(u * 3.7 + ph) + 0.2 * Math.sin(u * 9.1 + ph * 2));
+    };
   }
-  wallSlab(K, new THREE.Matrix4(), len, T, top, [], { top: opts.ruin ? 'rubble' : 'flag' });
+  const posterns = opts.posterns || [];
+  const holes = posterns.map((u) => pointedPts(u, 1.25, -0.01, 2.05, 6));
+  wallSlab(K, new THREE.Matrix4(), len, T, top, holes, { top: ruined ? 'rubble' : 'flag' });
+  // small doors through the wall: dressed arch rings on both faces, an old door leaf standing open
+  for (const u of posterns) {
+    archRing(K, new THREE.Matrix4().makeTranslation(0, 0, T / 2), u, 1.25, 2.05, 0.24, 0.22, 0.06);
+    archRing(K, new THREE.Matrix4().makeRotationY(Math.PI).setPosition(2 * u, 0, -T / 2), u, 1.25, 2.05, 0.24, 0.22, 0.06);
+    K.add('wood', box(1.15, 2.4, 0.08), new THREE.Matrix4().makeRotationY(1.25).setPosition(u - 0.62 + 0.57 * Math.cos(1.25), 1.2, -T / 2 - 0.57 * Math.sin(1.25)));
+  }
   // outer parapet with merlons where the wall still stands full height
   const pf = new THREE.Matrix4().makeTranslation(0, 0, T / 2 - 0.3);
-  const full = (u) => !opts.ruin || top(u) >= H - 0.05;
+  const full = (u) => !ruined || top(u) >= H - 0.05;
   const segs = []; let s0 = null;
   for (let u = 0; u <= len + 0.01; u += 0.25) { const f = u <= len && full(u); if (f && s0 === null) s0 = u; if (!f && s0 !== null) { segs.push([s0, u - 0.25]); s0 = null; } }
   if (s0 !== null) segs.push([s0, len]);
@@ -67,16 +82,150 @@ export function wallStraight(len = 8, opts = {}) {
     const f = new THREE.Matrix4().makeTranslation(a, 0, 0).premultiply(pf);
     wallSlab(K, f, b - a, 0.6, H + STD.parapet, [], { top: 'dressed', base: H });
     merlons(K, f, b - a, H + STD.parapet, 0.6);
+    K.add('dressed', box(b - a, 0.25, 0.2), M((a + b) / 2, H - 0.4, T / 2 + 0.08));     // string course
   }
-  // a string course on the outside at the wall-walk
-  if (!opts.ruin) K.add('dressed', box(len, 0.25, 0.2), M(len / 2, H - 0.4, T / 2 + 0.08));
-  if (opts.ruin) { rubblePile(K, len * 0.5, T / 2 + 1.4, 14, 1.8, r); rubblePile(K, len * 0.5, -T / 2 - 1.3, 10, 1.5, r); }
+  // buttresses on the outside every 8 m (not at ends, doors or breaches)
+  if (opts.buttress) for (let u = 4; u < len - 1.5; u += 8) {
+    if (posterns.some((p) => Math.abs(p - u) < 2) || (ruined && top(u) < H - 0.5)) continue;
+    K.add('stone', box(1.2, 4.6, 1.1), M(u, 2.3, T / 2 + 0.55), 'box');
+    K.add('stone', box(0.95, 2.6, 0.62), M(u, 5.9, T / 2 + 0.31));
+    K.add('dressed', box(1.3, 0.2, 1.2), new THREE.Matrix4().makeRotationX(0.62).setPosition(u, 4.75, T / 2 + 0.6));
+    K.add('dressed', box(1.05, 0.2, 0.72), new THREE.Matrix4().makeRotationX(0.75).setPosition(u, 7.35, T / 2 + 0.3));
+  }
+  // stone stairs up the inside face to the wall walk: 36 steps of 0.25 m, 0.3 m deep, 1.2 m wide
+  for (const u0 of opts.stairs || []) {
+    const rise = H / 36, run = 0.3, sh = new THREE.Shape(); sh.moveTo(u0, 0);
+    for (let i = 0; i < 36; i++) { sh.lineTo(u0 + i * run, (i + 1) * rise); sh.lineTo(u0 + (i + 1) * run, (i + 1) * rise); }
+    sh.lineTo(u0 + 36 * run, 0); sh.lineTo(u0, 0);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }); g.translate(0, 0, -T / 2 - 1.21);
+    splitByFacing(K, g, (n) => (n.y > 0.7 ? 'dressed' : 'stone'));
+  }
+  if (ruined) for (const b of breaches) { rubblePile(K, b.c, T / 2 + 1.4, Math.round(b.w * 3.5), Math.min(2.6, b.w * 0.45), r); rubblePile(K, b.c, -T / 2 - 1.3, Math.round(b.w * 2.5), Math.min(2.2, b.w * 0.38), r); }
+  if (opts.endRuin) rubblePile(K, len - 0.4, 0, 14, 2.0, r);
   for (let i = 0; i < Math.round(len / 4); i++) {
-    const u = 0.8 + r() * (len - 1.6), h = opts.ruin ? Math.min(top(u), H) : H + STD.parapet;
+    const u = 0.8 + r() * (len - 1.6), h = ruined ? Math.min(top(u), H) : H + STD.parapet;
+    if (posterns.some((p) => Math.abs(p - u) < 1.2) || h < 2.5) continue;
     ivyCard(K, new THREE.Vector3(u, h, T / 2), new THREE.Vector3(0, 0, 1), 1.2 + r() * 0.8, Math.min(h - 0.3, 3 + r() * 4), r);
   }
-  K.snaps.push({ at: [0, 0, 0], facing: [-1, 0, 0] }, { at: [len, 0, 0], facing: [1, 0, 0] });
+  K.snaps.push({ at: [0, 0, 0], facing: [-1, 0, 0] });
+  if (!opts.endRuin) K.snaps.push({ at: [len, 0, 0], facing: [1, 0, 0] });
+  for (const u of posterns) K.snaps.push({ at: [u, 0, -T / 2], facing: [0, 0, -1], kind: 'door' });
   return K.finish(opts.seed || len);
+}
+function splitByFacing(K, g, pick) {
+  const ng = g.index ? g.toNonIndexed() : g, pos = ng.attributes.position, b = {};
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    A.fromBufferAttribute(pos, i); B.fromBufferAttribute(pos, i + 1); C.fromBufferAttribute(pos, i + 2);
+    n.subVectors(B, A).cross(e.subVectors(C, A)).normalize(); const m = pick(n);
+    (b[m] || (b[m] = [])).push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
+  }
+  for (const [m, arr] of Object.entries(b)) { const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); K.add(m, h); }
+}
+
+// ---- HUTS ------------------------------------------------------------------------------------------
+// a round wall built in slices (like the tower), openings cut on the inside face so a 2 m person fits
+function ringWall(K, R, Ri, N, ys, opening, mats = {}) {
+  const P = (i, y, rad) => { const th = (i / N * 360 - 180) * D2R; return new THREE.Vector3(rad * Math.sin(th), y, rad * Math.cos(th)); };
+  const cell = (i, j) => { if (j < 0 || j >= ys.length - 1) return false; i = (i + N) % N; return !opening((i + 0.5) / N * 360 - 180, (ys[j] + ys[j + 1]) / 2); };
+  const quad = (arr, a, b, c, d) => arr.push(a, b, c, a, c, d);
+  const o = [], n = [], cap = [];
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < N; i++) {
+    if (!cell(i, j)) continue;
+    const y0 = ys[j], y1 = ys[j + 1];
+    const o00 = P(i, y0, R), o10 = P(i + 1, y0, R), o11 = P(i + 1, y1, R), o01 = P(i, y1, R), i00 = P(i, y0, Ri), i10 = P(i + 1, y0, Ri), i11 = P(i + 1, y1, Ri), i01 = P(i, y1, Ri);
+    quad(o, o00, o10, o11, o01); quad(n, i00, i01, i11, i10);
+    if (!cell(i, j + 1)) quad(cap, o01, o11, i11, i01);
+    if (j > 0 && !cell(i, j - 1)) quad(cap, o00, i00, i10, o10);
+    if (!cell(i - 1, j)) quad(cap, o00, o01, i01, i00);
+    if (!cell(i + 1, j)) quad(cap, o10, i10, i11, o11);
+  }
+  const g = (arr) => new THREE.BufferGeometry().setFromPoints(arr);
+  K.add(mats.out || 'stone', g(o), null, { cyl: [0, 0, R] }); K.add(mats.in || 'stoneIn', g(n), null, { cyl: [0, 0, Ri] }); K.add(mats.cap || 'dressed', g(cap));
+}
+function hearth(K, x, z, r) {
+  for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; K.add('rubble', box(0.26, 0.18, 0.2), new THREE.Matrix4().makeRotationY(-a).setPosition(x + 0.48 * Math.cos(a), 0.09, z + 0.48 * Math.sin(a))); }
+  K.add('glow', new THREE.CircleGeometry(0.34, 10).rotateX(-Math.PI / 2), M(x, 0.04, z));
+  K.add('beam', box(0.7, 0.09, 0.09), new THREE.Matrix4().makeRotationY(0.5).setPosition(x, 0.1, z));
+}
+const halfOpenFor = (w, Ri, N) => { const step = 360 / N; return Math.max(1, Math.floor((w / 2) / Ri / D2R / step + 0.5)) * step; };
+
+// round stone hut with a thatched cone roof. Door faces +z. 6.6 m across at the eaves.
+export function hutRound(opts = {}) {
+  const K = new Kit('hut_round'); const r = rng(41);
+  const R = 2.8, Ri = 2.3, N = 48, STEP = 360 / N, ys = [0, 0.5, 1.0, 1.65, 2.3, 2.95];
+  const DOOR = halfOpenFor(1.1, Ri, N), WINS = [120 + STEP / 2, -105 - STEP / 2];
+  const near = (t, a, h) => Math.abs(((t - a + 540) % 360) - 180) < h;
+  ringWall(K, R, Ri, N, ys, (th, y) => (y < 2.3 && near(th, 0, DOOR)) || (y > 1.0 && y < 1.65 && WINS.some((a) => near(th, a, STEP / 2 + 0.01))));
+  // lintel over the door, window glow inside
+  const dw = 2 * R * Math.sin(DOOR * D2R);
+  K.add('beam', box(dw + 0.5, 0.24, 0.62), M(0, 2.42, (R + Ri) / 2));
+  for (const a of WINS) { const q = a * D2R; K.add('glow', new THREE.PlaneGeometry(0.4, 0.55), new THREE.Matrix4().makeRotationY(q + Math.PI).setPosition((Ri + 0.02) * Math.sin(q), 1.32, (Ri + 0.02) * Math.cos(q))); }
+  // thatch: cone from 3.3 m at 2.3 m up to the peak at 6.6 m, a thick rolled eave
+  K.add('thatch', new THREE.ConeGeometry(3.3, 4.3, 28, 3, true), M(0, 2.3 + 2.15, 0));
+  K.add('thatch', new THREE.CylinderGeometry(3.28, 3.38, 0.28, 28, 1, true), M(0, 2.24, 0));
+  K.add('thatch', new THREE.ConeGeometry(0.32, 0.5, 8), M(0, 6.78, 0));
+  // rafters seen from inside, a floor, the hearth, the door standing open
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, len = Math.hypot(3.0, 4.0); K.add('beam', box(0.12, len, 0.12), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -a, 0.64)).premultiply(new THREE.Matrix4()).setPosition(1.5 * Math.cos(a), 2.3 + 2.0, 1.5 * Math.sin(a))); }
+  K.add('flag', new THREE.CircleGeometry(Ri + 0.02, 24).rotateX(-Math.PI / 2), M(0, 0.02, 0));
+  hearth(K, 0, -0.4, r);
+  K.add('wood', box(1.0, 2.2, 0.07), new THREE.Matrix4().makeRotationY(1.2).setPosition(-dw / 2 + 0.5 * Math.cos(1.2) + 0.05, 1.1, Ri + 0.15 - 0.5 * Math.sin(1.2)));
+  for (let k = 0; k < 3; k++) { const a = (r() * 300 + 30) * D2R; ivyCard(K, new THREE.Vector3(R * Math.sin(a), 2.5, R * Math.cos(a)), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), 1.0, 1.8 + r(), r); }
+  K.snaps.push({ at: [0, 0, R], facing: [0, 0, 1], kind: 'door' });
+  return K.finish(41);
+}
+
+// long stone cottage, 8 m × 5 m, thatched gable roof, chimney. Door on the +z long side.
+// opts.ruin: roofless, walls broken down, beams fallen, rubble inside.
+export function hutLong(opts = {}) {
+  const ruin = !!opts.ruin; const K = new Kit(ruin ? 'hut_ruin' : 'hut_long'); const r = rng(ruin ? 63 : 53);
+  const L = 8, Wd = 5, t = 0.6, eave = 2.9, pitch = 51 * D2R, ridge = eave + (Wd / 2) * Math.tan(pitch);
+  const ph = r() * 9;
+  const broken = (base, amp) => (u) => Math.max(0.6, base - amp * (0.5 + 0.5 * Math.sin(u * 0.75 + ph)) - 0.35 * Math.sin(u * 1.9 + ph * 2) - 0.25 * Math.max(0, Math.sin(u * 3.3 + ph * 3)));
+  const door = rectPts(L / 2 - 0.6, 1.1, -0.01, 2.2), winF = rectPts(L / 2 + 1.9, 0.7, 1.0, 1.8), winB = [rectPts(2.2, 0.7, 1.0, 1.8), rectPts(L - 2.2, 0.7, 1.0, 1.8)];
+  const front = new THREE.Matrix4().makeTranslation(-L / 2, 0, Wd / 2 - t / 2);
+  const back = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(L / 2, 0, -Wd / 2 + t / 2);
+  wallSlab(K, front, L, t, ruin ? broken(2.6, 1.4) : eave, [door, winF], { top: ruin ? 'rubble' : 'dressed' });
+  wallSlab(K, back, L, t, ruin ? broken(2.2, 1.2) : eave, winB, { top: ruin ? 'rubble' : 'dressed' });
+  // gable ends between the long walls (inside length 3.8 m); the roof underside meets them
+  const gIn = Wd - 2 * t, gEnd = eave + t * Math.tan(pitch);
+  for (const sx of [-1, 1]) {
+    const f = new THREE.Matrix4().makeRotationY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(sx * (L / 2 - t / 2), 0, sx > 0 ? gIn / 2 : -gIn / 2);
+    if (ruin) wallSlab(K, f, gIn, t, broken(sx > 0 ? 3.4 : 1.8, 1.0), [], { top: 'rubble' });
+    else slabGable(K, f, gIn, t, sx > 0 ? [] : [rectPts(gIn / 2, 0.5, 3.4, 4.1)], gEnd, ridge);
+  }
+  // corner quoins: paler dressed stones up the four corners
+  for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) for (let y = 0.15; y < (ruin ? 1.6 : eave - 0.1); y += 0.55) {
+    const alt = Math.round(y / 0.55) % 2; K.add('dressed', box(alt ? 0.62 : 0.34, 0.26, alt ? 0.34 : 0.62), M(x * (L / 2 - (alt ? 0.29 : 0.15) + 0.02), y + 0.13, z * (Wd / 2 - (alt ? 0.15 : 0.29) + 0.02)));
+  }
+  // lintels
+  K.add('beam', box(1.6, 0.22, t + 0.1), M(L / 2 - 0.6 - L / 2, 2.32, Wd / 2 - t / 2));
+  K.add('flag', new THREE.PlaneGeometry(L - 2 * t, Wd - 2 * t).rotateX(-Math.PI / 2), M(0, 0.02, 0));
+  if (!ruin) {
+    // thatch: two thick slopes overhanging 0.6 m, a ridge roll
+    const over = 0.6, slope = (Wd / 2 + over) / Math.cos(pitch);
+    // each slope: a 0.4 m thick slab whose underside runs from the ridge down past the wall to the eave
+    for (const sz of [-1, 1]) {
+      const cy = ridge - (Wd / 2 + over) / 2 * Math.tan(pitch), cz = sz * (Wd / 2 + over) / 2;
+      K.add('thatch', box(L + 1.0, 0.4, slope), new THREE.Matrix4().makeRotationX(sz * pitch).setPosition(0, cy + 0.2 * Math.cos(pitch), cz + sz * 0.2 * Math.sin(pitch)));
+    }
+    K.add('thatch', new THREE.CylinderGeometry(0.3, 0.3, L + 1.0, 10).rotateZ(Math.PI / 2), M(0, ridge + 0.42, 0));
+    // chimney through the east gable, door standing open, a hearth and a table inside, window glow
+    K.add('stone', box(1.0, ridge + 1.4, 1.0), M(L / 2 - 0.3, (ridge + 1.4) / 2, 0));
+    K.add('dressed', box(1.2, 0.18, 1.2), M(L / 2 - 0.3, ridge + 1.45, 0));
+    hearth(K, L / 2 - 1.3, 0, r);
+    K.add('wood', box(1.0, 2.1, 0.07), new THREE.Matrix4().makeRotationY(1.3).setPosition(-0.6 - 0.55 + 0.5 * Math.cos(1.3), 1.05, Wd / 2 - t - 0.5 * Math.sin(1.3)));
+    K.add('wood', box(1.6, 0.08, 0.8), M(-1.8, 0.78, -0.6)); for (const [dx, dz] of [[-0.7, -0.3], [0.7, -0.3], [-0.7, 0.3], [0.7, 0.3]]) K.add('beam', box(0.08, 0.76, 0.08), M(-1.8 + dx, 0.38, -0.6 + dz));
+    for (const [x, z, ry] of [[1.9, Wd / 2 - t - 0.02, Math.PI], [-1.8, -Wd / 2 + t + 0.02, 0], [1.8, -Wd / 2 + t + 0.02, 0]]) K.add('glow', new THREE.PlaneGeometry(0.55, 0.7), M(x, 1.4, z, ry));
+  } else {
+    // fallen roof timbers and rubble, nature taking it back
+    K.add('beam', box(5.6, 0.26, 0.26), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, 0.35, 0.33)).setPosition(-0.6, 1.0, 0.3));
+    K.add('beam', box(4.2, 0.22, 0.22), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.1, -0.6, -0.12)).setPosition(1.6, 0.35, -0.8));
+    rubblePile(K, 2.2, 0.6, 14, 1.4, r); rubblePile(K, L / 2 + 0.9, -1.0, 9, 1.0, r); rubblePile(K, -1.0, Wd / 2 + 0.9, 8, 1.0, r);
+  }
+  for (let k = 0; k < (ruin ? 6 : 3); k++) { const u = -L / 2 + 0.8 + r() * (L - 1.6), sz = r() < 0.5 ? 1 : -1; ivyCard(K, new THREE.Vector3(u, ruin ? 1.6 : eave - 0.1, sz * Wd / 2), new THREE.Vector3(0, 0, sz), 1.0 + r() * 0.6, 1.4 + r(), r); }
+  K.snaps.push({ at: [-0.6, 0, Wd / 2], facing: [0, 0, 1], kind: 'door' });
+  return K.finish(ruin ? 63 : 53);
 }
 
 // a square corner pier that turns the wall 90°: walls join on −x and +z... (its faces are 2.4 m)
@@ -381,6 +530,12 @@ export function bannerProp() { const K = new Kit('prop_banner'); bannerCard(K, 0
 
 export const PIECES = {
   wall_4m: () => wallStraight(4), wall_8m: () => wallStraight(8), wall_broken_8m: () => wallStraight(8, { ruin: true }),
-  wall_corner: wallCorner, tower: () => tower(), tower_corner: () => tower({ name: 'tower_corner', walk: [90, 180], ground: 135 }),
+  wall_16m: () => wallStraight(16, { stairs: [2.4], buttress: true }),
+  wall_24m: () => wallStraight(24, { stairs: [3.0], posterns: [19], buttress: true }),
+  wall_32m: () => wallStraight(32, { stairs: [4.0], posterns: [24], buttress: true }),
+  wall_ruin_24m: () => wallStraight(24, { name: 'wall_ruin_24m', breaches: [{ c: 6.5, w: 3.2 }, { c: 17.5, w: 4.5 }], buttress: true, seed: 97 }),
+  wall_end_ruin: () => wallStraight(4, { name: 'wall_end_ruin', endRuin: true, seed: 71 }),
+  wall_corner: wallCorner,
+  hut_round: hutRound, hut_long: () => hutLong(), hut_ruin: () => hutLong({ ruin: true }), tower: () => tower(), tower_corner: () => tower({ name: 'tower_corner', walk: [90, 180], ground: 135 }),
   tower_ruin: () => tower({ name: 'tower_corner_ruin', walk: [90, 180], ground: 135, ruin: true }), gate_block: gateBlock, keep_great_hall: keepHall, prop_banner: bannerProp,
 };

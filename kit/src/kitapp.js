@@ -15,7 +15,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 const MAT = {
   stone: { t: 'stone_wall', rough: 0.95 }, stoneIn: { t: 'stone_wall_inside', rough: 0.95 }, dressed: { t: 'stone_wall', rough: 0.85, tint: [1.42, 1.36, 1.38] },
   flag: { t: 'flagstones', rough: 0.95 }, rubble: { t: 'rubble', rough: 1 }, wood: { t: 'wood_planks', rough: 0.85 }, beam: { t: 'wood_beam', rough: 0.85 },
-  iron: { t: 'iron', rough: 0.55, metal: 0.7 }, ground: { t: 'ground_moss', rough: 1 },
+  iron: { t: 'iron', rough: 0.55, metal: 0.7 }, ground: { t: 'ground_moss', rough: 1 }, thatch: { t: 'thatch', rough: 1, double: true },
   ivy: { map: 'ivy_cards', alpha: true }, banner: { map: 'banner', alpha: true },
   gold: { color: 0xc9a35a, rough: 0.4, metal: 0.8 }, glow: { glow: true }, enamel: { color: 0x7a1030, rough: 0.3 },
 };
@@ -37,6 +37,7 @@ function makeMaterials(aniso) {
     if (d.map) { m.map = loadTex(d.map, true, aniso); m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
     if (d.color) m.color.set(d.color);
     if (d.tint) m.color.setRGB(...d.tint);
+    if (d.double) m.side = THREE.DoubleSide;
     out[k] = m;
   }
   return out;
@@ -64,11 +65,31 @@ export function castlePlan() {
   return P;
 }
 
+// the walled village: same gatehouse at the origin, long wall runs, huts along a lane.
+// corner towers at x = ±40, z = 0 / −40; huts inside.
+export function villagePlan() {
+  const P = [], put = (piece, x, z, rotDeg = 0) => P.push({ piece, x, z, r: rotDeg * D });
+  put('gate_block', 0, 0); put('tower', -8, 0); put('tower', 8, 0);
+  put('tower_corner', -40, 0, 0); put('tower_corner', 40, 0, 90); put('tower_corner', -40, -40, -90); put('tower_ruin', 40, -40, 180);
+  put('wall_24m', -36, 0); put('wall_24m', 12, 0);                                   // front: 24 m runs either side of the gate
+  put('wall_32m', -40, -36, -90);                                                    // west side: one 32 m run
+  put('wall_ruin_24m', 40, -4, 90); put('wall_8m', 40, -28, 90);                     // east side: a long breached run, then 8 m
+  put('wall_32m', 36, -40, 180); put('wall_16m', 4, -40, 180); put('wall_24m', -12, -40, 180);   // back: 32 + 16 + 24 = 72 m
+  // huts: doors face the lane that runs from the gate to the back wall
+  put('hut_long', -13, -12, 90); put('hut_round', -24, -12, 90); put('hut_round', -14, -22, 90); put('hut_long', -26, -24, 90);
+  put('hut_ruin', -13, -31, 90); put('hut_round', -30, -33, 45);
+  put('hut_round', 13, -11, -90); put('hut_long', 14, -21, -90); put('hut_round', 13, -31, -90); put('hut_ruin', 26, -13, -90);
+  put('hut_long', 27, -27, -90); put('hut_round', 33, -12, -90);
+  return P;
+}
+
 const VIEWS = {
   three: { p: [-66, 50, 46], t: [2, 0, -20], fov: 34 },
   front: { p: [0, 12, 64], t: [0, 7, -10], fov: 34 },
   bird: { p: [0, 92, 8], t: [0, 0, -20], fov: 38 },
-  bailey: { p: [14, 16, -4], t: [-4, 5, -24], fov: 50 },
+  bailey: { p: [14, 16, -4], t: [-4, 5, -24], fov: 50, inside: true },
+  vthree: { p: [-80, 58, 60], t: [0, 0, -20], fov: 36 }, vfront: { p: [0, 16, 82], t: [0, 6, -16], fov: 34 },
+  vlane: { p: [4, 6.5, -6], t: [-3, 2, -26], fov: 62, inside: true }, vbird: { p: [0, 120, 4], t: [0, 0, -20], fov: 40 }, vhuts: { p: [3, 17, 0], t: [-18, 1, -24], fov: 50, inside: true },
   gate: { p: [-22, 14, 26], t: [0, 7, 0], fov: 34 },
 };
 
@@ -112,25 +133,34 @@ export function startViewer(el) {
     yard.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(0.8), 3)); }
   yard.position.set(0, 0.012, -7.5); yard.receiveShadow = true; scene.add(yard);
 
-  // ---- the castle: one InstancedMesh per (piece, material); copies share geometry and textures
-  const plan = castlePlan();
-  const castle = new THREE.Group(); castle.name = 'Castle'; scene.add(castle);
-  const byPiece = {}; for (const p of plan) (byPiece[p.piece] || (byPiece[p.piece] = [])).push(p);
-  const collideGeos = [];
-  let sceneTris = 0;
+  // ---- scenes: one InstancedMesh per (piece, material); copies share geometry and textures
   const hsh = (x, z) => { const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5; return s - Math.floor(s); };
-  for (const [name, list] of Object.entries(byPiece)) {
-    const B = built[name];
-    const mtx = list.map((p) => new THREE.Matrix4().makeRotationY(p.r).setPosition(p.x, 0, p.z));
-    for (const [mat, g] of Object.entries(B.meshes)) {
-      const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${name}__${mat}`;
-      mtx.forEach((m, i) => { im.setMatrixAt(i, m); const t = 0.92 + 0.12 * hsh(list[i].x, list[i].z); im.setColorAt(i, new THREE.Color(t, t, t * 0.98)); });
-      im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = mat !== 'glow';
-      im.computeBoundingSphere(); castle.add(im);
-      sceneTris += g.attributes.position.count / 3 * list.length;
-      if (!NOCOLLIDE.has(mat)) for (const m of mtx) collideGeos.push(g.clone().applyMatrix4(m));
+  function buildScene(name, plan) {
+    const grp = new THREE.Group(); grp.name = name; grp.visible = false; scene.add(grp);
+    const byPiece = {}; for (const p of plan) (byPiece[p.piece] || (byPiece[p.piece] = [])).push(p);
+    const geos = []; let tris = 0;
+    for (const [pn, list] of Object.entries(byPiece)) {
+      const B = built[pn];
+      const mtx = list.map((p) => new THREE.Matrix4().makeRotationY(p.r).setPosition(p.x, 0, p.z));
+      for (const [mat, g] of Object.entries(B.meshes)) {
+        const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${pn}__${mat}`;
+        mtx.forEach((m, i) => { im.setMatrixAt(i, m); const t = 0.92 + 0.12 * hsh(list[i].x, list[i].z); im.setColorAt(i, new THREE.Color(t, t, t * 0.98)); });
+        im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = mat !== 'glow';
+        im.computeBoundingSphere(); grp.add(im);
+        tris += g.attributes.position.count / 3 * list.length;
+        if (!NOCOLLIDE.has(mat)) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
+      }
     }
+    return { grp, plan, tris, collider: makeCollider(geos), used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])) };
   }
+  const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()) };
+  const castle = SCENES.castle.grp;
+  // a lane of flagstones from the gate to the back of the village
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 30).rotateX(-Math.PI / 2), road.material);
+  { const uv = lane.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3.2 / 3, uv.getY(i) * 30 / 3);
+    lane.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(0.72), 3)); }
+  lane.position.set(0, 0.011, -22); lane.receiveShadow = true; SCENES.village.grp.add(lane);
+  let current = 'castle';
   // ---- the shelf: one piece at a time, on its own
   const shelf = new THREE.Group(); shelf.visible = false; scene.add(shelf);
   function showPiece(name) {
@@ -142,7 +172,11 @@ export function startViewer(el) {
     camera.updateProjectionMatrix(); controls.update(); scene.fog.near = d * 1.5; scene.fog.far = d * 4; dirty = 3;
     return { tris: B.tris, size: s, snaps: B.snaps };
   }
-  function setMode(m) { castle.visible = m === 'castle'; road.visible = yard.visible = castle.visible; shelf.visible = m === 'shelf'; dirty = 3; }
+  function setMode(m) {
+    if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; }
+    for (const [k, S] of Object.entries(SCENES)) S.grp.visible = k === m;
+    road.visible = yard.visible = !!SCENES[m]; shelf.visible = m === 'shelf'; dirty = 3;
+  }
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -154,26 +188,27 @@ export function startViewer(el) {
   function setView(name) {
     const v = VIEWS[name]; if (!v) return;
     camera.fov = v.fov; controls.target.set(...v.t);
-    const k = Math.pow(Math.max(1, 0.9 / camera.aspect), 0.75);
+    const k = v.inside ? 1 : Math.pow(Math.max(1, 0.9 / camera.aspect), 0.75);
     camera.position.set(v.t[0] + (v.p[0] - v.t[0]) * k, v.t[1] + (v.p[1] - v.t[1]) * k, v.t[2] + (v.p[2] - v.t[2]) * k);
-    const dist = camera.position.distanceTo(controls.target); scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.6;
+    const dist = Math.max(60, camera.position.distanceTo(controls.target)); scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.6;
     camera.near = 0.3; camera.updateProjectionMatrix(); controls.update(); dirty = 3;
   }
   function resize() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = 2; }
   window.addEventListener('resize', resize);
 
   // ---- walk mode
-  const collider = makeCollider(collideGeos);
+  const collider = SCENES.castle.collider;
   const walker = new Walker(camera, renderer.domElement, collider);
   let walking = false, last = performance.now();
   const SPOTS = {
     road: [0, 0, 22, 0], bailey: [-6, 0, -6, 0.5], keep: [0, 0, -14, 0],
     tower: [-8, 0.15, -1.2, Math.PI], wall: [-16, STD.walk, 0, -Math.PI / 2],
+    lane: [0, 0, -8, 0], hut: [-8.6, 0, -11.4, Math.PI / 2], stair: [-34.4, 0, -1.8, -Math.PI / 2], vwall: [-20, STD.walk, 0, Math.PI / 2],
   };
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
-    if (on) { setMode('castle'); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
-    else setView('three');
+    if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
+    else setView(current === 'village' ? 'vthree' : 'three');
     dirty = 3;
   }
   function frame() {
@@ -182,7 +217,7 @@ export function startViewer(el) {
     if (walking) { walker.update(dt); composer.render(); return; }
     controls.update(); if (dirty > 0) { composer.render(); dirty--; }
   }
-  setView('three'); frame();
+  setMode('castle'); setView('three'); frame();
   // ---- export: geometry-only files (textures are wired to the shared pack afterwards, in Python)
   const plainMat = {}; const pm = (k) => plainMat[k] || (plainMat[k] = Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true }), { name: k }));
   const toB64 = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -196,20 +231,20 @@ export function startViewer(el) {
     for (const k of Object.keys(built)) { const g = pieceGroup(k); const bb = new THREE.Box3().setFromObject(g); g.position.x = x - bb.min.x; x += bb.max.x - bb.min.x + 4; row.add(g); }
     out.all = await glb(row);
     // the castle: one instanced mesh per piece+material (EXT_mesh_gpu_instancing)
-    const c = new THREE.Group(); c.name = 'RuinKit_Castle';
-    for (const im of castle.children) { const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
-    out.castle = await glb(c);
+    const instGroup = (S, nm) => { const c = new THREE.Group(); c.name = nm;
+    for (const im of S.grp.children) { if (!im.isInstancedMesh) continue; const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
+    return c; };
+    out.castle = await glb(instGroup(SCENES.castle, 'RuinKit_Castle'));
+    out.village = await glb(instGroup(SCENES.village, 'RuinKit_Village'));
+    out.villageLayout = villagePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
     out.layout = castlePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
     out.snaps = Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.snaps]));
     return out;
   }
-  const stats = {
-    buildMs, sceneTris, copies: plan.length, kinds: Object.keys(byPiece).length,
-    pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])),
-    used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])),
-  };
+  const sceneStats = (k) => ({ tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used });
+  const stats = { buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    renderer, scene, camera, controls, built, stats, exportAll, setView, setMode, showPiece, setWalk, walker, collider,
+    renderer, scene, camera, controls, built, stats, exportAll, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
     get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); composer.render(); },
   };
 }

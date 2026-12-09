@@ -37,6 +37,10 @@
   "metres": 1.0,
   "note": "dark iron with rust"
  },
+ "thatch": {
+  "metres": 2.0,
+  "note": "thatch: straw in 0.33 m courses, weathered, mossy patches"
+ },
  "banner": {
   "note": "cut out of his picture, transparent background"
  },

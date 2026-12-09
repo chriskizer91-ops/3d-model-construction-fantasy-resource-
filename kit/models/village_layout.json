@@ -1,0 +1,618 @@
+{
+ "layout": [
+  {
+   "piece": "gate_block",
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower",
+   "x": -8,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower",
+   "x": 8,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower_corner",
+   "x": -40,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "tower_corner",
+   "x": 40,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "tower_corner",
+   "x": -40,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "tower_ruin",
+   "x": 40,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_24m",
+   "x": -36,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "wall_24m",
+   "x": 12,
+   "y": 0,
+   "z": 0,
+   "rotY_deg": 0
+  },
+  {
+   "piece": "wall_32m",
+   "x": -40,
+   "y": 0,
+   "z": -36,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "wall_ruin_24m",
+   "x": 40,
+   "y": 0,
+   "z": -4,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_8m",
+   "x": 40,
+   "y": 0,
+   "z": -28,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "wall_32m",
+   "x": 36,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_16m",
+   "x": 4,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "wall_24m",
+   "x": -12,
+   "y": 0,
+   "z": -40,
+   "rotY_deg": 180
+  },
+  {
+   "piece": "hut_long",
+   "x": -13,
+   "y": 0,
+   "z": -12,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "hut_round",
+   "x": -24,
+   "y": 0,
+   "z": -12,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "hut_round",
+   "x": -14,
+   "y": 0,
+   "z": -22,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "hut_long",
+   "x": -26,
+   "y": 0,
+   "z": -24,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "hut_ruin",
+   "x": -13,
+   "y": 0,
+   "z": -31,
+   "rotY_deg": 90
+  },
+  {
+   "piece": "hut_round",
+   "x": -30,
+   "y": 0,
+   "z": -33,
+   "rotY_deg": 45
+  },
+  {
+   "piece": "hut_round",
+   "x": 13,
+   "y": 0,
+   "z": -11,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "hut_long",
+   "x": 14,
+   "y": 0,
+   "z": -21,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "hut_round",
+   "x": 13,
+   "y": 0,
+   "z": -31,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "hut_ruin",
+   "x": 26,
+   "y": 0,
+   "z": -13,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "hut_long",
+   "x": 27,
+   "y": 0,
+   "z": -27,
+   "rotY_deg": -90
+  },
+  {
+   "piece": "hut_round",
+   "x": 33,
+   "y": 0,
+   "z": -12,
+   "rotY_deg": -90
+  }
+ ],
+ "snaps": {
+  "wall_4m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     4,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_8m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     8,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_broken_8m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     8,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_16m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     16,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_24m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     24,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     19,
+     0,
+     -1.2
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "door"
+   }
+  ],
+  "wall_32m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     32,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     24,
+     0,
+     -1.2
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "door"
+   }
+  ],
+  "wall_ruin_24m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     24,
+     0,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_end_ruin": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_corner": [
+   {
+    "at": [
+     -1.2,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     0,
+     0,
+     -1.2
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ]
+   }
+  ],
+  "hut_round": [
+   {
+    "at": [
+     0,
+     0,
+     2.8
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "door"
+   }
+  ],
+  "hut_long": [
+   {
+    "at": [
+     -0.6,
+     0,
+     2.5
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "door"
+   }
+  ],
+  "hut_ruin": [
+   {
+    "at": [
+     -0.6,
+     0,
+     2.5
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "door"
+   }
+  ],
+  "tower": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     -4,
+     9,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "tower_corner": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     0,
+     9,
+     -4
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "tower_ruin": [
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "wall-walk door"
+   },
+   {
+    "at": [
+     0,
+     9,
+     -4
+    ],
+    "facing": [
+     0,
+     0,
+     -1
+    ],
+    "kind": "wall-walk door"
+   }
+  ],
+  "gate_block": [
+   {
+    "at": [
+     -4,
+     9,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ],
+    "kind": "tower"
+   },
+   {
+    "at": [
+     4,
+     9,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ],
+    "kind": "tower"
+   }
+  ],
+  "keep_great_hall": [
+   {
+    "at": [
+     0,
+     0,
+     12
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "entry"
+   }
+  ],
+  "prop_banner": []
+ },
+ "grid_m": 1,
+ "wall_walk_m": 9.0
+}

@@ -32,7 +32,8 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="note"></div>
 </div>`);
 
-const NICE = { wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
+const NICE = { wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
+  hut_round: 'Round hut', hut_long: 'Cottage', hut_ruin: 'Ruined cottage', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
   tower_ruin: 'Ruined tower', gate_block: 'Gate block', keep_great_hall: 'Keep (great hall)', prop_banner: 'Banner' };
 
 setTimeout(() => {
@@ -46,14 +47,20 @@ setTimeout(() => {
     const chips = (host, list, onPick, onIdx = 0) => {
       host.innerHTML = '';
       list.forEach(([k, label], i) => { const b = document.createElement('button'); b.className = 'chip' + (i === onIdx ? ' on' : ''); b.textContent = label;
-        b.onclick = () => { host.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); onPick(k); }; host.appendChild(b); });
+        b.dataset.k = k; b.onclick = () => { if (k !== 'size') host.querySelectorAll('.chip').forEach((c) => { if (c.dataset.k !== 'size') c.classList.toggle('on', c === b); }); onPick(k); }; host.appendChild(b); });
     };
     const walkUI = (on) => { joy.style.display = on ? 'block' : 'none'; hint.style.display = cross.style.display = on ? 'block' : 'none'; };
     function castle() {
       V.setWalk(false); V.setMode('castle'); walkUI(false); panel.style.display = 'none';
       chips(sub, [['three', '¾'], ['front', 'Front'], ['gate', 'Gatehouse'], ['bailey', 'Inside'], ['bird', 'From above']], (k) => V.setView(k));
-      V.setView('three');
-      note.textContent = `${V.stats.copies} copies of ${V.stats.kinds} pieces make this castle.`;
+      V.setView('three'); const st = V.stats.scene('castle');
+      note.textContent = `${st.copies} copies of ${st.kinds} pieces make this castle.`;
+    }
+    function village() {
+      V.setWalk(false); V.setMode('village'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['vthree', '¾'], ['vfront', 'Front'], ['vlane', 'Lane'], ['vhuts', 'Huts'], ['vbird', 'From above']], (k) => V.setView(k));
+      V.setView('vthree'); const st = V.stats.scene('village');
+      note.textContent = `${st.copies} copies of ${st.kinds} pieces: long walls, the same gatehouse, 12 huts.`;
     }
     function shelf() {
       V.setWalk(false); V.setMode('shelf'); walkUI(false);
@@ -62,23 +69,26 @@ setTimeout(() => {
     }
     function walk() {
       walkUI(true); panel.style.display = 'none';
-      chips(sub, [['road', 'Road'], ['bailey', 'Courtyard'], ['keep', 'Hall door'], ['tower', 'Gate tower'], ['wall', 'Wall walk']], (k) => V.setWalk(true, k));
+      const vil = V.current === 'village';
+      chips(sub, vil ? [['road', 'Road'], ['lane', 'Lane'], ['hut', 'Cottage door'], ['stair', 'Wall stair'], ['vwall', 'Wall walk']]
+        : [['road', 'Road'], ['bailey', 'Courtyard'], ['keep', 'Hall door'], ['tower', 'Gate tower'], ['wall', 'Wall walk']], (k) => V.setWalk(true, k));
       V.setWalk(true, 'road');
-      note.textContent = 'You are 2 m tall. Gate towers have doors from the courtyard; their stairs climb to the wall walk.';
+      note.textContent = vil ? 'You are 2 m tall. Huts are open to walk into; stone stairs on the long walls climb to the wall walk.' : 'You are 2 m tall. Gate towers have doors from the courtyard; their stairs climb to the wall walk.';
     }
     function size() {
-      const st = V.stats;
-      panel.innerHTML = '<b>Pieces in this castle</b><table>' + Object.entries(st.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
-        `<tr><td><b>Triangles drawn</b></td><td><b>${fmt(st.sceneTris)}</b></td></tr></table>` +
+      const st = V.stats, sc = st.scene(V.current);
+      panel.innerHTML = `<b>Pieces in this ${V.current}</b><table>` + Object.entries(sc.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
+        `<tr><td><b>Triangles drawn</b></td><td><b>${fmt(sc.tris)}</b></td></tr></table>` +
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['castle', 'Castle'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['size', 'Numbers']], (k) => {
+    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['size', 'Numbers']], (k) => {
       if (k === 'size') { size(); return; }
-      ({ castle, shelf, walk })[k]();
+      ({ castle, village, shelf, walk })[k]();
     });
     // the Numbers chip is a toggle, not a mode: keep the mode chip lit
     modes.lastChild.addEventListener('click', () => { modes.lastChild.classList.toggle('on', panel.style.display === 'block'); });
+    modes.querySelectorAll('.chip').forEach((c) => { if (c.dataset.k !== 'size') c.addEventListener('click', () => { panel.style.display = 'none'; modes.lastChild.classList.remove('on'); }); });
     castle();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };

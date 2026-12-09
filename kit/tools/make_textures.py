@@ -229,6 +229,31 @@ def ground_tile(name, size_m):
     col = col * 0.85
     save(name, col, n3 * 0.5 + b[..., 3] * 0.5, 3.0, size_m, 'moss, grass and earth, colours from his ground')
 
+def thatch_tile(name, size_m, seed=17):
+    # straw laid in courses of bundles (0.33 m), each course's lower edge casting a soft shadow; weathered grey-gold
+    from PIL import ImageDraw
+    r = np.random.default_rng(seed); px = N / size_m; course = int(0.333 * px)
+    base = np.array([0.50, 0.42, 0.28]); aged = np.array([0.40, 0.37, 0.31])
+    w = np.clip(noise(N, 30, 3, 41) * 0.9 + 0.5, 0, 1)[..., None]
+    col = base * (1 - w) + aged * w
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    for i in range(70000):
+        x, y = r.uniform(0, N), r.uniform(0, N); l = r.uniform(24, 70); a = 1.5708 + r.uniform(-0.12, 0.12)
+        c = (base if r.random() < 0.55 else aged) * r.uniform(0.55, 1.35)
+        cc = tuple(int(min(255, v * 255)) for v in c) + (int(r.uniform(140, 235)),)
+        for ox in (0, -N, N):
+            for oy in (0, -N, N): d.line([(x + ox, y + oy), (x + ox + np.cos(a) * l, y + oy + np.sin(a) * l)], fill=cc, width=int(r.integers(1, 3)))
+    b = np.asarray(img).astype(np.float32) / 255
+    col = col * (1 - b[..., 3:]) + b[..., :3] * b[..., 3:]
+    wob = np.sin(np.arange(N)[None, :] / N * 6.283 * 3 + np.arange(N)[:, None] // course * 1.7) * course * 0.08 + noise(N, 10, 2, 44) * course * 0.12
+    yy = ((np.arange(N)[:, None] + wob) % course) / course       # 0 at the top of a course, 1 at its lower edge
+    lip = np.clip((yy - 0.72) / 0.28, 0, 1); shade = 1 - 0.45 * lip ** 2
+    col = col * shade[..., None]
+    moss = np.clip((noise(N, 70, 3, 43) - 0.62) * 2.5, 0, 1)[..., None] * 0.7 * (0.6 + 0.4 * noise(N, 8, 2, 45)[..., None])
+    col = col * (1 - moss) + np.array([0.22, 0.26, 0.11]) * moss
+    hgt = (1 - lip ** 2) * 0.7 + b[..., 3] * 0.3
+    save(name, col, hgt.astype(np.float32), 7.0, size_m, 'thatch: straw in 0.33 m courses, weathered, mossy patches')
+
 def iron_tile(name):
     n = noise(N, 60, 4, 21); s = noise(N, 6, 2, 22)
     col = np.dstack([0.16 + 0.05 * n, 0.14 + 0.04 * n, 0.14 + 0.03 * n]) + np.clip(s - 0.5, 0, 1)[..., None] * np.array([0.35, 0.18, 0.08])
@@ -283,6 +308,7 @@ wood_tile('wood_planks', (345, 300, 372, 420), 2.0, 0.19)
 wood_tile('wood_beam', (345, 300, 372, 420), 2.0, 0.3, darker=0.6, seed=10)
 ground_tile('ground_moss', 4.0)
 iron_tile('iron')
+thatch_tile('thatch', 2.0)
 cutout('banner', R + 'u4-the-castle-gatehouse/objects/torn-castle-banner.png', 512, 1024)
 import shutil; shutil.copy(R + 'u4-the-castle-gatehouse/objects/torn-castle-banner.png', MASTER + '/banner_source_full.png')
 ivy_cards('ivy_cards')
