@@ -31,6 +31,30 @@ pack, so 20 towers cost hardly more storage than one.
 
 Shared textures (`models/textures/`): **1.1 MB** for the whole kit (thatch added).
 
+## Colour presets
+
+Shape and colour are kept apart, so one set of pieces can wear any colour scheme. A preset is a short list
+of numbers (`tools/presets.json`): sky colours, fog, ambient light, sun or moon colour and angle, window
+glow, and a target colour for each material (stone, trim, floor, rubble, wood, beams, thatch, moss, iron,
+ivy leaves, ivy flowers). The viewer regrades the shared textures on the device, so 8 presets add about
+3 KB to it.
+
+| Preset | Colours taken from |
+|---|---|
+| Thariea Dusk | the castle gatehouse painting (the original look) |
+| Sunset Compass | the compass terrace at sunset |
+| Moonlit Observatory | the flooded observatory under the stars |
+| Willow Falls | the willow terrace by the waterfalls |
+| Orchard Evening | the apple orchard and sundial at golden hour |
+| Brass Waterworks | the brass waterworks in daylight |
+| Harbor Night | the rain-wet harbor square at night |
+| Starlit Meadow | the two witches in the night meadow |
+
+**In a game:** every piece file points at `../textures/`. Each preset has its own ready-made texture folder in
+`models/presets/<name>/textures/` (about 1.2 MB each). Ship the folder for the look you want, or swap it,
+and the pieces do not change. `models/presets/presets_lighting.json` holds each preset's sky, fog and light
+colours for the engine. `models/textures/` is the Thariea Dusk folder.
+
 ## How pieces join
 
 - **Walls** run along +x from 0 to their length, outside face toward +z. Thickness 2.4 m, wall walk at 9.0 m.
@@ -47,7 +71,8 @@ Shared textures (`models/textures/`): **1.1 MB** for the whole kit (thatch added
 | Folder | What is in it |
 |---|---|
 | `models/pieces/` | One game-ready `.glb` per piece. Materials point at `../textures/` (shared, not copied into each file) |
-| `models/textures/` | The game texture pack: 512 px colour + normal maps, ivy and banner cut-outs |
+| `models/textures/` | The game texture pack (Thariea Dusk): 512 px colour + normal maps, ivy and banner cut-outs |
+| `models/presets/` | One texture folder per colour preset, plus the lighting numbers for each |
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Village_demo.glb` | The walled village: gatehouse, 136 m of long wall, four corner towers, 12 huts: **3.0 MB** |
@@ -66,5 +91,6 @@ python3 tools/pack.py            # game pack into the viewer
 python3 tools/build.py           # viewer -> out/index.html
 python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk
-python3 tools/export.py          # piece .glb files + castle files
+python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
+python3 tools/presetsheet.py     # renders every preset side by side
 ```

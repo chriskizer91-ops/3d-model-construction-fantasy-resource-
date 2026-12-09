@@ -22,6 +22,7 @@ TINT = {'dressed': [1.42, 1.36, 1.38, 1]}
 FACTORS = {'thatch': (0, 1), 'stone': (0, .95), 'stoneIn': (0, .95), 'dressed': (0, .85), 'flag': (0, .95), 'rubble': (0, 1), 'wood': (0, .85), 'beam': (0, .85), 'iron': (.7, .55), 'gold': (.8, .4), 'glow': (0, 1)}
 def files_for(mat):
     if mat in CARDS: return [CARDS[mat], None]
+    if mat == 'dressed': return ['dressed_color.jpg', 'stone_wall_normal.jpg']   # pale trim has its own colour file
     if mat in MAPS: return [MAPS[mat] + '_color.jpg', MAPS[mat] + '_normal.jpg']
     return [None, None]
 
@@ -34,7 +35,7 @@ def wire(path, mode, texdir_rel='../textures/'):
         if mode == 'external': g.images.append(GImage(uri=texdir_rel + fname))
         else:
             nonlocal blob
-            raw = open(f'{ROOT}/tex_game/{fname}', 'rb').read(); pad = (-len(blob)) % 4; blob += b'\0' * pad
+            raw = open(f'{OUT}/textures/{fname}', 'rb').read(); pad = (-len(blob)) % 4; blob += b'\0' * pad
             g.bufferViews.append(BufferView(buffer=0, byteOffset=len(blob), byteLength=len(raw))); blob += raw
             g.images.append(GImage(bufferView=len(g.bufferViews) - 1, mimeType='image/png' if fname.endswith('png') else 'image/jpeg'))
         g.textures.append(Texture(sampler=1 if clamp else 0, source=len(g.images) - 1)); idx[fname] = len(g.textures) - 1; return idx[fname]
@@ -43,7 +44,6 @@ def wire(path, mode, texdir_rel='../textures/'):
         met, rough = FACTORS.get(k, (0, .9)); pbr.metallicFactor, pbr.roughnessFactor = met, rough
         if col: pbr.baseColorTexture = TextureInfo(index=tex(col, k in CARDS))
         if nrm: m.normalTexture = NormalMaterialTexture(index=tex(nrm, False), scale=1.1)
-        if k in TINT: pbr.baseColorFactor = [min(1, v) for v in TINT[k]]  # glTF caps at 1: dressed stone is brightened in the viewer
         if k == 'gold': pbr.baseColorFactor = [0.79, 0.64, 0.35, 1]
         if k == 'glow': m.emissiveFactor = [1, 0.48, 0.17]; pbr.baseColorFactor = [1, 0.6, 0.3, 1]
         if k in CARDS: m.alphaMode, m.alphaCutoff, m.doubleSided = 'MASK', 0.45, True
@@ -57,14 +57,13 @@ def shrink(f):
     # merge shared corners, store positions/normals/colours in small numbers (KHR_mesh_quantization)
     for step in (['weld'], ['quantize']):
         subprocess.run([GT, *step, f, f], check=True, capture_output=True)
+subprocess.run(['python3', ROOT + '/tools/export_presets.py', OUT], check=True)
 sizes = {}
 for k, b64 in data['pieces'].items():
     f = f'{OUT}/pieces/{k}.glb'; open(f, 'wb').write(base64.b64decode(b64)); shrink(f); wire(f, 'external'); sizes[k] = os.path.getsize(f)
 for k in ['all', 'castle', 'village']:
     f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb'}[k]
     open(f, 'wb').write(base64.b64decode(data[k])); shrink(f); wire(f, 'embed'); sizes[os.path.basename(f)] = os.path.getsize(f)
-import shutil
-for f in os.listdir(ROOT + '/tex_game'): shutil.copy(f'{ROOT}/tex_game/{f}', f'{OUT}/textures/{f}')
 json.dump({'layout': data['layout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/castle_layout.json', 'w'), indent=1)
 json.dump({'layout': data['villageLayout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/village_layout.json', 'w'), indent=1)
 tex = sum(os.path.getsize(f'{OUT}/textures/{f}') for f in os.listdir(OUT + '/textures'))

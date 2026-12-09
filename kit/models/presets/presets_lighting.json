@@ -1,0 +1,289 @@
+{
+ "dusk": {
+  "name": "Thariea Dusk",
+  "from": "the castle gatehouse painting (the original look)",
+  "sky": [
+   "#16081c",
+   "#2a1030",
+   "#3a1a3e"
+  ],
+  "stars": false,
+  "fog": "#2a1030",
+  "hemi": [
+   "#b2a6dc",
+   "#2a2622",
+   1.05
+  ],
+  "key": [
+   "#f4e8f2",
+   2.7,
+   [
+    -40,
+    62,
+    46
+   ]
+  ],
+  "rim": [
+   "#b48cff",
+   0.9
+  ],
+  "exposure": 1.05,
+  "glow": [
+   2.4,
+   1.15,
+   0.4
+  ]
+ },
+ "sunset": {
+  "name": "Sunset Compass",
+  "from": "the compass terrace at sunset",
+  "sky": [
+   "#4a3260",
+   "#a8607a",
+   "#fbbf7d"
+  ],
+  "stars": false,
+  "fog": "#b98088",
+  "hemi": [
+   "#d0a0c0",
+   "#3a2630",
+   0.95
+  ],
+  "key": [
+   "#ffc286",
+   3.1,
+   [
+    -70,
+    24,
+    30
+   ]
+  ],
+  "rim": [
+   "#8a6cff",
+   0.8
+  ],
+  "exposure": 1.1,
+  "glow": [
+   2.6,
+   1.3,
+   0.45
+  ]
+ },
+ "observatory": {
+  "name": "Moonlit Observatory",
+  "from": "the flooded observatory under the stars",
+  "sky": [
+   "#0c0b26",
+   "#26285a",
+   "#465a78"
+  ],
+  "stars": true,
+  "fog": "#262c4c",
+  "hemi": [
+   "#6c7cc0",
+   "#181a22",
+   1.23
+  ],
+  "key": [
+   "#bcd6ff",
+   2.56,
+   [
+    50,
+    70,
+    -20
+   ]
+  ],
+  "rim": [
+   "#9fe6e0",
+   0.9
+  ],
+  "exposure": 1.24,
+  "glow": [
+   1.3,
+   2.1,
+   2.6
+  ],
+  "rough": {
+   "flag": 0.6
+  }
+ },
+ "willow": {
+  "name": "Willow Falls",
+  "from": "the willow terrace by the waterfalls, crescent moon",
+  "sky": [
+   "#0c2630",
+   "#1d4a56",
+   "#4a7c70"
+  ],
+  "stars": true,
+  "fog": "#22484c",
+  "hemi": [
+   "#70b0a4",
+   "#2a2018",
+   1.3
+  ],
+  "key": [
+   "#d8f2c4",
+   2.7,
+   [
+    30,
+    60,
+    -50
+   ]
+  ],
+  "rim": [
+   "#ffb060",
+   0.8
+  ],
+  "exposure": 1.27,
+  "glow": [
+   2.6,
+   1.5,
+   0.5
+  ]
+ },
+ "orchard": {
+  "name": "Orchard Evening",
+  "from": "the apple orchard and sundial at golden hour",
+  "sky": [
+   "#d88a62",
+   "#f4b072",
+   "#fde0ac"
+  ],
+  "stars": false,
+  "fog": "#e8b088",
+  "hemi": [
+   "#ffd4a4",
+   "#5a4028",
+   1.05
+  ],
+  "key": [
+   "#ffcf8c",
+   3.3,
+   [
+    -80,
+    22,
+    20
+   ]
+  ],
+  "rim": [
+   "#ff9aa0",
+   0.6
+  ],
+  "exposure": 1.0,
+  "glow": [
+   2.6,
+   1.5,
+   0.55
+  ]
+ },
+ "waterworks": {
+  "name": "Brass Waterworks",
+  "from": "the brass waterworks in daylight",
+  "sky": [
+   "#8a8cd8",
+   "#b8b2e4",
+   "#ecdcea"
+  ],
+  "stars": false,
+  "fog": "#cac2e2",
+  "hemi": [
+   "#cccaff",
+   "#6a5a4a",
+   1.25
+  ],
+  "key": [
+   "#fff2e0",
+   3.2,
+   [
+    -40,
+    80,
+    40
+   ]
+  ],
+  "rim": [
+   "#ffd8e8",
+   0.5
+  ],
+  "exposure": 0.95,
+  "glow": [
+   1.0,
+   2.6,
+   2.7
+  ]
+ },
+ "harbor": {
+  "name": "Harbor Night",
+  "from": "the rain-wet harbor square at night",
+  "sky": [
+   "#141e38",
+   "#344c6c",
+   "#56708e"
+  ],
+  "stars": false,
+  "fog": "#2c3e56",
+  "hemi": [
+   "#7c92c4",
+   "#20222a",
+   1.23
+  ],
+  "key": [
+   "#c8d8ff",
+   2.43,
+   [
+    40,
+    60,
+    -40
+   ]
+  ],
+  "rim": [
+   "#ffb060",
+   0.8
+  ],
+  "exposure": 1.27,
+  "glow": [
+   2.7,
+   1.45,
+   0.45
+  ],
+  "rough": {
+   "flag": 0.42,
+   "stone": 0.8
+  }
+ },
+ "meadow": {
+  "name": "Starlit Meadow",
+  "from": "the two witches in the night meadow",
+  "sky": [
+   "#0a1428",
+   "#1c3050",
+   "#2c4466"
+  ],
+  "stars": true,
+  "fog": "#1c2a46",
+  "hemi": [
+   "#6c74cc",
+   "#1a2a1a",
+   1.3
+  ],
+  "key": [
+   "#b4c4ff",
+   2.29,
+   [
+    -30,
+    70,
+    -40
+   ]
+  ],
+  "rim": [
+   "#c080ff",
+   1.0
+  ],
+  "exposure": 1.3,
+  "glow": [
+   1.2,
+   2.4,
+   2.8
+  ]
+ }
+}

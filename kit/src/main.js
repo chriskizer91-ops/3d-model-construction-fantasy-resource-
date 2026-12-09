@@ -10,6 +10,8 @@ const css = `
 .chip{border:1px solid rgba(234,220,240,.28);background:rgba(40,18,38,.6);color:#eadcf0;border-radius:16px;padding:6px 11px;font:inherit;cursor:pointer;min-height:34px}
 .chip.on{background:#c9a35a;border-color:#c9a35a;color:#1a1008}
 #note{font-size:12.5px;opacity:.8;min-height:1.3em}
+#numBtn{position:fixed;right:12px;top:12px;font-size:12.5px;min-height:30px;padding:4px 10px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
 #panel{position:fixed;right:12px;top:58px;max-width:min(320px,80vw);max-height:60vh;overflow:auto;background:rgba(24,9,22,.9);border:1px solid rgba(234,220,240,.2);
   border-radius:10px;padding:10px 12px;font:12.5px/1.5 system-ui,sans-serif;color:#eadcf0;display:none}
 #panel td:last-child{text-align:right;padding-left:14px;font-variant-numeric:tabular-nums}
@@ -25,7 +27,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <div id="load">Laying out the pieces…</div>
 <div id="ttl">The Ruin Kit<small>Thariea · pieces that snap together</small></div>
 <div id="hint">Drag to look · stick or W A S D to walk · Shift runs</div><div id="cross"></div>
-<div id="panel"></div><div id="joy"><i></i></div>
+<div id="panel"></div><button class="chip" id="numBtn">Numbers</button><div id="joy"><i></i></div>
 <div id="ui">
   <div class="row" id="modes"></div>
   <div class="row" id="sub"></div>
@@ -67,6 +69,17 @@ setTimeout(() => {
       const pick = (k) => { const s = V.showPiece(k); note.textContent = `${NICE[k]}: ${fmt(s.tris)} triangles · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; };
       chips(sub, Object.keys(V.built).map((k) => [k, NICE[k] || k]), pick); pick(Object.keys(V.built)[0]);
     }
+    function colours() {
+      const list = Object.entries(V.PRESETS);
+      sub.innerHTML = '';
+      for (const [k, P] of list) {
+        const b = document.createElement('button'); b.className = 'chip' + (k === V.preset ? ' on' : '');
+        b.innerHTML = `<span class="sw" style="background:linear-gradient(${P.sky[0]},${P.sky[2]})"></span>${P.name}`;
+        b.onclick = async () => { sub.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); await V.applyPreset(k); note.textContent = `${P.name} — colours from ${P.from}.`; };
+        sub.appendChild(b);
+      }
+      const P = V.PRESETS[V.preset]; note.textContent = `${P.name} — colours from ${P.from}. Same pieces, same files; only the colours change.`;
+    }
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village';
@@ -82,13 +95,12 @@ setTimeout(() => {
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['size', 'Numbers']], (k) => {
-      if (k === 'size') { size(); return; }
-      ({ castle, village, shelf, walk })[k]();
+    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+      panel.style.display = 'none'; numBtn.classList.remove('on');
+      ({ castle, village, shelf, walk, colours })[k]();
     });
-    // the Numbers chip is a toggle, not a mode: keep the mode chip lit
-    modes.lastChild.addEventListener('click', () => { modes.lastChild.classList.toggle('on', panel.style.display === 'block'); });
-    modes.querySelectorAll('.chip').forEach((c) => { if (c.dataset.k !== 'size') c.addEventListener('click', () => { panel.style.display = 'none'; modes.lastChild.classList.remove('on'); }); });
+    const numBtn = document.getElementById('numBtn');
+    numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
     castle();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
