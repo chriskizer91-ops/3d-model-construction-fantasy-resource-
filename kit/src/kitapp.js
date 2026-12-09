@@ -6,7 +6,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { PIECES, STD } from './pieces.js';
+import { PIECES, STD, wallRun } from './pieces.js';
+import { ground as groundAt, wallPoints, wildsPlan, FARM, WITCH } from './wilds.js';
 import { makeCollider, Walker } from './walk.js';
 import { TEX } from './tex_data.js';
 import PRESETS from '../tools/presets.json';
@@ -20,9 +21,11 @@ const MAT = {
   iron: { t: 'iron', rough: 0.55, metal: 0.7 }, ground: { t: 'ground_moss', rough: 1 }, thatch: { t: 'thatch', rough: 1, double: true },
   ivy: { map: 'ivy_cards', alpha: true }, banner: { map: 'banner', alpha: true },
   gold: { color: 0xc9a35a, rough: 0.4, metal: 0.8 }, glow: { glow: true }, enamel: { color: 0x7a1030, rough: 0.3 },
+  foliage: { t: 'ground_moss', rough: 0.9, double: true }, needles: { t: 'ground_moss', rough: 0.95 },
+  glowWitch: { glowFixed: [2.2, 0.75, 2.9] }, glowBrew: { glowFixed: [0.9, 2.8, 1.1] }, glowMush: { glowFixed: [0.7, 2.4, 2.9] },
 };
-const NOSHADOW = new Set(['glow', 'ivy']);
-const NOCOLLIDE = new Set(['glow', 'ivy', 'banner']);
+const NOSHADOW = new Set(['glow', 'ivy', 'glowWitch', 'glowBrew', 'glowMush']);
+const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles']);
 
 // ---- textures: colour maps live in canvases so a colour preset can regrade them on the device ----
 // grading: keep a share `sat` of the texture's own colour variation, then scale it so its average
@@ -71,6 +74,7 @@ function makeMaterials(aniso) {
   const out = {};
   for (const [k, d] of Object.entries(MAT)) {
     if (d.glow) { out[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, 0.4), side: THREE.DoubleSide, toneMapped: false }); continue; }
+    if (d.glowFixed) { out[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(...d.glowFixed), side: THREE.DoubleSide, toneMapped: false }); continue; }
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: d.rough ?? 0.9, metalness: d.metal || 0 });
     m.userData.baseRough = m.roughness;
     if (d.t) { img(d.t + '_color'); m.map = canvasTex(d.t + '_color', aniso, false); m.normalMap = loadTex(d.t + '_normal', false, aniso); m.normalScale.set(1.1, 1.1); }
@@ -128,7 +132,10 @@ const VIEWS = {
   front: { p: [0, 12, 64], t: [0, 7, -10], fov: 34 },
   bird: { p: [0, 92, 8], t: [0, 0, -20], fov: 38 },
   bailey: { p: [14, 16, -4], t: [-4, 5, -24], fov: 50, inside: true },
-  vthree: { p: [-80, 58, 60], t: [0, 0, -20], fov: 36 }, vfront: { p: [0, 16, 82], t: [0, 6, -16], fov: 34 },
+  vthree: { p: [-80, 58, 60], t: [0, 0, -20], fov: 36 },
+  wthree: { p: [-200, 105, 215], t: [0, 4, 0], fov: 38 }, wwall: { p: [-70, 34, 46], t: [-22, 14, 0], fov: 44, inside: true },
+  wfarm: { p: [FARM.x + 22, groundAt(FARM.x, FARM.z) + 14, FARM.z + 26], t: [FARM.x + 2, groundAt(FARM.x, FARM.z) + 2, FARM.z + 3], fov: 46, inside: true },
+  wwitch: { p: [WITCH.x - 8, groundAt(WITCH.x, WITCH.z) + 8.5, WITCH.z - 21], t: [WITCH.x - 0.5, groundAt(WITCH.x, WITCH.z) + 4.2, WITCH.z], fov: 50, inside: true }, vfront: { p: [0, 16, 82], t: [0, 6, -16], fov: 34 },
   vlane: { p: [4, 6.5, -6], t: [-3, 2, -26], fov: 62, inside: true }, vbird: { p: [0, 120, 4], t: [0, 0, -20], fov: 40 }, vhuts: { p: [3, 17, 0], t: [-18, 1, -24], fov: 50, inside: true },
   gate: { p: [-22, 14, 26], t: [0, 7, 0], fov: 34 },
 };
@@ -144,7 +151,7 @@ export function startViewer(el) {
   const sky = 0x2a1030; scene.background = new THREE.Color(sky); scene.fog = new THREE.Fog(sky, 90, 190);
   const camera = new THREE.PerspectiveCamera(34, el.clientWidth / el.clientHeight, 0.3, 600);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 200;
+  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 480;
 
   scene.add(new THREE.HemisphereLight(0xb2a6dc, 0x2a2622, 1.05));
   const key = new THREE.DirectionalLight(0xf4e8f2, 2.7); key.castShadow = true;
@@ -165,11 +172,19 @@ export function startViewer(el) {
     skyTex.needsUpdate = true; scene.background = skyTex;
   }
   let presetKey = 'dusk';
+  // the sun/moon keeps its direction; how far it stands and how much ground its shadows cover depends on the scene
+  const keyVec = new THREE.Vector3(-40, 62, 46);
+  function placeKey(wide) {
+    const tgt = wide ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, 0, -20), d = wide ? 260 : keyVec.length(), e = wide ? 128 : 46;
+    key.target.position.copy(tgt); key.position.copy(tgt).addScaledVector(keyVec.clone().normalize(), d);
+    const sc = key.shadow.camera; sc.left = sc.bottom = -e; sc.right = sc.top = e; sc.near = wide ? 60 : 10; sc.far = wide ? 520 : 220; sc.updateProjectionMatrix();
+    key.shadow.normalBias = wide ? 0.12 : 0.05;
+  }
   async function applyPreset(k) {
     const P = PRESETS[k]; if (!P) return; presetKey = k;
     paintSky(P); scene.fog.color.set(P.fog);
     hemi.color.set(P.hemi[0]); hemi.groundColor.set(P.hemi[1]); hemi.intensity = P.hemi[2];
-    key.color.set(P.key[0]); key.intensity = P.key[1]; key.position.set(...P.key[2]); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
+    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey(current === 'wilds' && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
     renderer.toneMappingExposure = P.exposure; mats.glow.color.setRGB(...P.glow);
     await Promise.all(Object.values(IMG).map((v) => v.ready));
     for (const [mk, m] of Object.entries(mats)) {
@@ -204,13 +219,13 @@ export function startViewer(el) {
 
   // ---- scenes: one InstancedMesh per (piece, material); copies share geometry and textures
   const hsh = (x, z) => { const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5; return s - Math.floor(s); };
-  function buildScene(name, plan) {
+  function buildScene(name, plan, extras = []) {
     const grp = new THREE.Group(); grp.name = name; grp.visible = false; scene.add(grp);
     const byPiece = {}; for (const p of plan) (byPiece[p.piece] || (byPiece[p.piece] = [])).push(p);
     const geos = []; let tris = 0;
     for (const [pn, list] of Object.entries(byPiece)) {
       const B = built[pn];
-      const mtx = list.map((p) => new THREE.Matrix4().makeRotationY(p.r).setPosition(p.x, 0, p.z));
+      const mtx = list.map((p) => new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(p.s || 1, p.s || 1, p.s || 1)));
       for (const [mat, g] of Object.entries(B.meshes)) {
         const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${pn}__${mat}`;
         mtx.forEach((m, i) => { im.setMatrixAt(i, m); const t = 0.92 + 0.12 * hsh(list[i].x, list[i].z); im.setColorAt(i, new THREE.Color(t, t, t * 0.98)); });
@@ -220,9 +235,24 @@ export function startViewer(el) {
         if (!NOCOLLIDE.has(mat)) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
       }
     }
-    return { grp, plan, tris, collider: makeCollider(geos), used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])) };
+    // one-off meshes (a wall built along the ground, the ground itself): drawn as they are
+    for (const E of extras) for (const [mat, g] of Object.entries(E.meshes)) {
+      const m = new THREE.Mesh(g, mats[mat]); m.name = `${E.name}__${mat}`; m.castShadow = !NOSHADOW.has(mat) && !E.noShadow; m.receiveShadow = mat !== 'glow'; grp.add(m);
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (!NOCOLLIDE.has(mat)) geos.push(g.index ? g.toNonIndexed() : g);
+    }
+    return { grp, plan, tris, extras, collider: makeCollider(geos), used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])) };
   }
-  const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()) };
+  // the wilds: a height-field ground, a wall built along it, towers, huts and woods standing on it
+  const terrain = (() => {
+    const g = new THREE.PlaneGeometry(320, 320, 160, 160); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, groundAt(x, z)); uv.setXY(i, x / 4, -z / 4); }
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3)); g.computeVertexNormals();
+    return { name: 'terrain', meshes: { ground: g }, noShadow: true };
+  })();
+  const run = wallRun(wallPoints(), { name: 'wall_run_hills', ground: groundAt, ruins: [6, 11], seed: 29 });
+  const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()), wilds: buildScene('Wilds', wildsPlan(run.towers), [terrain, run]) };
   const castle = SCENES.castle.grp;
   // a lane of flagstones from the gate to the back of the village
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 30).rotateX(-Math.PI / 2), road.material);
@@ -244,7 +274,8 @@ export function startViewer(el) {
   function setMode(m) {
     if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; }
     for (const [k, S] of Object.entries(SCENES)) S.grp.visible = k === m;
-    road.visible = yard.visible = !!SCENES[m]; shelf.visible = m === 'shelf'; dirty = 3;
+    road.visible = yard.visible = m === 'castle' || m === 'village'; shelf.visible = m === 'shelf';
+    ground.position.y = m === 'wilds' ? -0.06 : 0; placeKey(m === 'wilds'); dirty = 3;
   }
 
   const composer = new EffectComposer(renderer);
@@ -269,15 +300,22 @@ export function startViewer(el) {
   const collider = SCENES.castle.collider;
   const walker = new Walker(camera, renderer.domElement, collider);
   let walking = false, last = performance.now();
-  const SPOTS = {
+  let SPOTS = {
     road: [0, 0, 22, 0], bailey: [-6, 0, -6, 0.5], keep: [0, 0, -14, 0],
     tower: [-8, 0.15, -1.2, Math.PI], wall: [-16, STD.walk, 0, -Math.PI / 2],
     lane: [0, 0, -8, 0], hut: [-8.6, 0, -11.4, Math.PI / 2], stair: [-34.4, 0, -1.8, -Math.PI / 2], vwall: [-20, STD.walk, 0, Math.PI / 2],
   };
+  const loc = (F, lx, lz) => { const a = F.rot * Math.PI / 180; return [F.x + lx * Math.cos(a) + lz * Math.sin(a), F.z - lx * Math.sin(a) + lz * Math.cos(a)]; };
+  const face = (sx, sz, tx, tz) => Math.atan2(-(tx - sx), -(tz - sz));
+  { const [dx, dz] = loc(FARM, -1.2, 2.6), [sx, sz] = loc(FARM, 1.5, 12.5); SPOTS.farm = [sx, groundAt(sx, sz), sz, face(sx, sz, dx, dz)]; }
+  { const [dx, dz] = loc(WITCH, 0, 3), [sx, sz] = loc(WITCH, 2.5, 13); SPOTS.witch = [sx, groundAt(sx, sz), sz, face(sx, sz, dx, dz)]; }
+  { const pts = wallPoints(), A = pts[6], B = pts[7]; SPOTS.hillwall = [A.x + 0.3, A.y + STD.walk + 0.1, A.z, face(A.x, A.z, B.x, B.z)]; }
+  { const t = run.towers[1], gx = t.x + 7 * Math.sin(t.r + Math.PI), gz = t.z + 7 * Math.cos(t.r + Math.PI); SPOTS.htower = [gx, groundAt(gx, gz), gz, face(gx, gz, t.x, t.z)]; }
+  { const pts = wallPoints(), P = pts[3]; SPOTS.woods = [P.x + 4, groundAt(P.x + 4, P.z - 24), P.z - 24, face(P.x + 4, P.z - 24, P.x, P.z)]; }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
     if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
-    else setView(current === 'village' ? 'vthree' : 'three');
+    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : 'three');
     dirty = 3;
   }
   function frame() {
@@ -303,10 +341,15 @@ export function startViewer(el) {
     out.all = await glb(row);
     // the castle: one instanced mesh per piece+material (EXT_mesh_gpu_instancing)
     const instGroup = (S, nm) => { const c = new THREE.Group(); c.name = nm;
-    for (const im of S.grp.children) { if (!im.isInstancedMesh) continue; const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
+    for (const im of S.grp.children) {
+      if (im.isMesh && !im.isInstancedMesh) { const k = im.name.split('__')[1]; const j = new THREE.Mesh(im.geometry, pm(k)); j.name = im.name; c.add(j); continue; }
+      if (!im.isInstancedMesh) continue; const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
     return c; };
     out.castle = await glb(instGroup(SCENES.castle, 'RuinKit_Castle'));
     out.village = await glb(instGroup(SCENES.village, 'RuinKit_Village'));
+    out.wilds = await glb(instGroup(SCENES.wilds, 'RuinKit_Wilds'));
+    out.wildsLayout = { pieces: SCENES.wilds.plan.map((p) => ({ piece: p.piece, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
+      wall_run_points: wallPoints().map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), tower: !!p.tower })), ruined_stretches: [6, 11] };
     out.villageLayout = villagePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
     out.layout = castlePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
     out.snaps = Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.snaps]));
@@ -315,7 +358,7 @@ export function startViewer(el) {
   const sceneStats = (k) => ({ tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used });
   const stats = { buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    renderer, scene, camera, controls, built, stats, exportAll, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
+    renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
     get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); composer.render(); },
   };
 }

@@ -32,15 +32,17 @@ function ivyCard(K, p, n, w, h, r) {
   K.card('ivy', [o.clone().addScaledVector(t, -w / 2).add(new THREE.Vector3(0, -h, 0)), o.clone().addScaledVector(t, w / 2).add(new THREE.Vector3(0, -h, 0)), o.clone().addScaledVector(t, w / 2), o.clone().addScaledVector(t, -w / 2)].map((v) => [v.x, v.y, v.z]),
     [[u0, 0], [u0 + 0.5, 0], [u0 + 0.5, 1], [u0, 1]]);
 }
-function rubblePile(K, x, z, n, spread, r, mat = 'rubble') {
+function rubblePile(K, x, z, n, spread, r, mat = 'rubble', frame = null) {
   for (let i = 0; i < n; i++) {
     const s = 0.35 + r() * 0.5, a = r() * 6.28, d = Math.sqrt(r()) * spread;
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5));
     m.setPosition(x + Math.cos(a) * d, s * 0.35, z + Math.sin(a) * d);
+    if (frame) m.premultiply(frame);
     K.add(i % 3 ? mat : 'dressed', box(s * 1.3, s * 0.8, s), m);
   }
   const mound = new THREE.IcosahedronGeometry(1, 1); mound.scale(spread * 0.9, 0.45, spread * 0.8);
-  K.add(mat, mound, M(x, 0, z));
+  const mm = M(x, 0, z); if (frame) mm.premultiply(frame);
+  K.add(mat, mound, mm);
 }
 
 // ---- WALLS -------------------------------------------------------------------------------------
@@ -125,7 +127,7 @@ function splitByFacing(K, g, pick) {
 
 // ---- HUTS ------------------------------------------------------------------------------------------
 // a round wall built in slices (like the tower), openings cut on the inside face so a 2 m person fits
-function ringWall(K, R, Ri, N, ys, opening, mats = {}) {
+function ringWall(K, R, Ri, N, ys, opening, mats = {}, xf = null) {
   const P = (i, y, rad) => { const th = (i / N * 360 - 180) * D2R; return new THREE.Vector3(rad * Math.sin(th), y, rad * Math.cos(th)); };
   const cell = (i, j) => { if (j < 0 || j >= ys.length - 1) return false; i = (i + N) % N; return !opening((i + 0.5) / N * 360 - 180, (ys[j] + ys[j + 1]) / 2); };
   const quad = (arr, a, b, c, d) => arr.push(a, b, c, a, c, d);
@@ -141,7 +143,7 @@ function ringWall(K, R, Ri, N, ys, opening, mats = {}) {
     if (!cell(i + 1, j)) quad(cap, o10, i10, i11, o11);
   }
   const g = (arr) => new THREE.BufferGeometry().setFromPoints(arr);
-  K.add(mats.out || 'stone', g(o), null, { cyl: [0, 0, R] }); K.add(mats.in || 'stoneIn', g(n), null, { cyl: [0, 0, Ri] }); K.add(mats.cap || 'dressed', g(cap));
+  K.add(mats.out || 'stone', g(o), xf, { cyl: [0, 0, R] }); K.add(mats.in || 'stoneIn', g(n), xf, { cyl: [0, 0, Ri] }); K.add(mats.cap || 'dressed', g(cap), xf);
 }
 function hearth(K, x, z, r) {
   for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; K.add('rubble', box(0.26, 0.18, 0.2), new THREE.Matrix4().makeRotationY(-a).setPosition(x + 0.48 * Math.cos(a), 0.09, z + 0.48 * Math.sin(a))); }
@@ -528,6 +530,294 @@ export function bannerCard(K, x, yTop, z, ry, w, h) {
 // ---- PROPS -----------------------------------------------------------------------------------------
 export function bannerProp() { const K = new Kit('prop_banner'); bannerCard(K, 0, 0, 0, 0, 1.7, 4.4); K.add('gold', new THREE.CylinderGeometry(0.05, 0.05, 2.1, 8).rotateZ(Math.PI / 2), M(0, 0.05, 0.2)); return K.finish(); }
 
+// ---- WALLS THAT FOLLOW THE GROUND -----------------------------------------------------------------
+// A slab from any outline (u along the wall, y up), split by facing like wallSlab.
+function outlineSlab(K, frame, pts, thick, mats = {}) {
+  const outM = mats.out || 'stone', inM = mats.in || 'stoneIn', sideM = mats.side || 'dressed', topM = mats.top || 'flag';
+  const q = pts.filter((p, i) => i === 0 || Math.abs(p[0] - pts[i - 1][0]) > 1e-4 || Math.abs(p[1] - pts[i - 1][1]) > 1e-4);
+  const sh = new THREE.Shape(); sh.moveTo(q[0][0], q[0][1]); for (const p of q.slice(1)) sh.lineTo(p[0], p[1]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false }); g.translate(0, 0, -thick / 2); g.applyMatrix4(frame);
+  const outN = new THREE.Vector3(0, 0, 1).transformDirection(frame);
+  splitByFacing(K, g, (n) => { const d = n.dot(outN); return d > 0.9 ? outM : d < -0.9 ? inM : n.y > 0.7 ? topM : sideM; });
+}
+// One straight stretch whose wall walk climbs `rise` metres over `len`, in walkable steps (≤ 0.27 m).
+// Local frame: starts at u = 0 on the ground, wall walk at 9 m above the ground at each end.
+// base: how far down the footing goes (local y), so uneven ground never shows a gap.
+function stepSegment(K, frame, len, rise, base, opts = {}) {
+  const H = STD.walk, T = STD.thick, r = opts.r || rng(5);
+  const n = Math.abs(rise) < 0.12 ? 1 : Math.max(2, Math.ceil(Math.abs(rise) / 0.25) + 1), tread = len / n;
+  const stepTop = (u) => { const k = Math.min(n - 1, Math.max(0, Math.floor(u / tread))); return n === 1 ? H + rise / 2 : H + rise * k / (n - 1); };
+  let treads = [];
+  if (!opts.ruin) for (let k = 0; k < n; k++) treads.push([k * tread, (k + 1) * tread, stepTop((k + 0.5) * tread), true]);
+  else {
+    const c = len * (0.4 + r() * 0.2), w = len * 0.42, ph = r() * 9;
+    const g = (u) => rise * u / len;
+    for (let u = 0; u < len - 1e-6; u += 0.5) {
+      const u1 = Math.min(len, u + 0.5), um = (u + u1) / 2, full = stepTop(um), d = Math.abs(um - c) / w;
+      const br = g(um) + 0.45 + (H - 0.45) * Math.pow(Math.min(1, Math.max(0, (d - 0.12) / 0.75)), 1.3) + 0.3 * Math.sin(um * 3.1 + ph);
+      const h = br >= full ? full : Math.max(g(um) + 0.42, Math.round(br / 0.42) * 0.42);
+      const last = treads[treads.length - 1];
+      if (last && Math.abs(last[2] - h) < 1e-6) last[1] = u1; else treads.push([u, u1, h, h === full]);
+    }
+    const at = frame.clone().multiply(new THREE.Matrix4().makeTranslation(0, g(c), 0));
+    rubblePile(K, c, T / 2 + 1.5, 16, 2.2, r, 'rubble', at); rubblePile(K, c, -T / 2 - 1.4, 12, 1.9, r, 'rubble', at);
+  }
+  const pts = [[0, base], [len, base]];
+  for (let i = treads.length - 1; i >= 0; i--) { const [u0, u1, h] = treads[i]; pts.push([u1, h], [u0, h]); }
+  pts.push([0, base]);
+  outlineSlab(K, frame, pts, T, { top: opts.ruin ? 'rubble' : 'flag' });
+  // stepped parapet on the outside, battlements on top of it
+  const pf = frame.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, T / 2 - 0.3));
+  for (const [u0, u1, h, full] of treads) if (full && u1 - u0 > 0.2) outlineSlab(K, pf, [[u0, h], [u1, h], [u1, h + STD.parapet], [u0, h + STD.parapet], [u0, h]], 0.6, { top: 'dressed' });
+  const hAt = (u) => { for (const t of treads) if (u >= t[0] - 1e-6 && u <= t[1] + 1e-6) return t; return treads[treads.length - 1]; };
+  for (let u = 0.9; u < len - 0.5; u += STD.merlonW + STD.crenel) {
+    const a = hAt(u - 0.47), b = hAt(u + 0.47); if (!a[3] || !b[3]) continue;
+    const lo = Math.min(a[2], b[2]) + STD.parapet, hi = Math.max(a[2], b[2]) + STD.parapet + STD.merlonH;
+    K.add('dressed', box(STD.merlonW, hi - lo, 0.6), new THREE.Matrix4().makeTranslation(u, (lo + hi) / 2, T / 2 - 0.3).premultiply(frame));
+  }
+  // ivy hanging down the outside
+  for (let i = 0; i < Math.round(len / 6); i++) {
+    const u = 0.8 + r() * (len - 1.6), t = hAt(u), h = t[2] + (t[3] ? STD.parapet : 0);
+    const p = new THREE.Vector3(u, h, T / 2).applyMatrix4(frame), nrm = new THREE.Vector3(0, 0, 1).transformDirection(frame);
+    if (h - rise * u / len > 2.5) ivyCard(K, p, nrm, 1.2 + r() * 0.8, Math.min(h - rise * u / len - 0.5, 3 + r() * 4), r);
+  }
+}
+// Build a whole wall along points on the ground: [{x, z, y (ground height), tower (true = a tower stands here)}].
+// Every stretch climbs or drops with the ground; round piers fill the joints; towers are placed separately.
+export function wallRun(points, opts = {}) {
+  const K = new Kit(opts.name || 'wall_run'); const r = rng(opts.seed || 13);
+  const ground = opts.ground || (() => 0), H = STD.walk, TR = STD.towerR - 0.1;
+  const towers = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const A = points[i], B = points[i + 1];
+    const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    const t0 = A.tower ? TR : 0, t1 = B.tower ? TR : 0, len = L - t0 - t1, rise = B.y - A.y;
+    const sx = A.x + ux * t0, sz = A.z + uz * t0;
+    let lo = Math.min(A.y, B.y); for (let s = 0; s <= L; s += 2) lo = Math.min(lo, ground(A.x + ux * s, A.z + uz * s));
+    const frame = new THREE.Matrix4().makeRotationY(Math.atan2(-dz, dx)).setPosition(sx, A.y, sz);
+    stepSegment(K, frame, len, rise, lo - A.y - 2.2, { ruin: (opts.ruins || []).includes(i), r });
+  }
+  for (const [i, P] of points.entries()) {
+    if (P.tower) {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      towers.push({ x: P.x, y: P.y, z: P.z, r: Math.atan2(-(b.z - a.z), b.x - a.x) }); continue;
+    }
+    let lo = P.y; for (const [ox, oz] of [[1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]]) lo = Math.min(lo, ground(P.x + ox, P.z + oz));
+    const top = P.y + H + 0.02, bot = lo - 2.2;
+    K.add('stone', new THREE.CylinderGeometry(1.62, 1.85, top - bot, 14, 1, true), M(P.x, (top + bot) / 2, P.z), { cyl: [P.x, P.z, 1.7] });
+    K.add('flag', new THREE.CircleGeometry(1.62, 14).rotateX(-Math.PI / 2), M(P.x, top, P.z));
+    K.add('dressed', new THREE.CylinderGeometry(1.74, 1.74, 0.24, 14, 1, true), M(P.x, P.y + H - 0.35, P.z));
+  }
+  const out = K.finish(opts.seed || 13); out.towers = towers; return out;
+}
+// Lego versions: fixed slopes you can chain on a hillside (turn one round to go downhill)
+export function wallSlope(len, rise) {
+  const K = new Kit(`wall_slope_${len}m_up${rise}m`);
+  stepSegment(K, new THREE.Matrix4(), len, rise, Math.min(0, rise) - 2.2, { r: rng(len * 3 + rise) });
+  // the ground line it expects, as a dark footing strip just below
+  K.snaps.push({ at: [0, 0, 0], facing: [-1, 0, 0] }, { at: [len, rise, 0], facing: [1, 0, 0] });
+  return K.finish(len + rise);
+}
+export function wallPier() {
+  const K = new Kit('wall_joint_pier'); const top = STD.walk + 0.02, bot = -2.2;
+  K.add('stone', new THREE.CylinderGeometry(1.62, 1.85, top - bot, 14, 1, true), M(0, (top + bot) / 2, 0), { cyl: [0, 0, 1.7] });
+  K.add('flag', new THREE.CircleGeometry(1.62, 14).rotateX(-Math.PI / 2), M(0, top, 0));
+  K.add('dressed', new THREE.CylinderGeometry(1.74, 1.74, 0.24, 14, 1, true), M(0, STD.walk - 0.35, 0));
+  K.snaps.push({ at: [0, 0, 0], facing: [0, 1, 0], kind: 'joint between two wall stretches at any angle' });
+  return K.finish(17);
+}
+// a battered stone footing that goes under a tower standing on uneven ground
+export function towerFooting() {
+  const K = new Kit('tower_footing');
+  K.add('stone', new THREE.CylinderGeometry(4.45, 4.95, 4.2, 48, 1, true), M(0, -2.1, 0), { cyl: [0, 0, 4.6] });
+  K.snaps.push({ at: [0, 0, 0], facing: [0, 1, 0], kind: 'tower sits on top' });
+  return K.finish(19);
+}
+
+// ---- TREES ------------------------------------------------------------------------------------------
+function limb(K, mat, a, b, r0, r1, seg = 6) {
+  const d = new THREE.Vector3().subVectors(b, a), L = d.length();
+  const g = new THREE.CylinderGeometry(r1, r0, L, seg, 1, true); g.translate(0, L / 2, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  K.add(mat, g, new THREE.Matrix4().compose(a, q, new THREE.Vector3(1, 1, 1)));
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+export function treeOak() {
+  const K = new Kit('tree_oak'); const r = rng(101);
+  limb(K, 'beam', V3(0, -0.3, 0), V3(0.2, 4.0, 0.1), 0.48, 0.3, 8);
+  for (const [x, y, z] of [[1.8, 5.4, 0.6], [-1.6, 5.2, -0.4], [0.4, 5.8, -1.7], [-0.3, 6.2, 1.5]]) limb(K, 'beam', V3(0.2, 3.6, 0.1), V3(x, y, z), 0.22, 0.09, 5);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * 6.283 + r(), d = i === 0 ? 0 : 1.6 + r() * 0.8, rad = i === 0 ? 2.6 : 1.7 + r() * 0.7;
+    const g = new THREE.IcosahedronGeometry(rad, 1); g.scale(1, 0.78, 1);
+    K.add('foliage', g, M(Math.cos(a) * d, 6.0 + (i === 0 ? 0.8 : r() * 1.2 - 0.4), Math.sin(a) * d));
+  }
+  K.snaps.push({ at: [0, 0, 0], facing: [0, 1, 0], kind: 'trunk base (sink 0.3 m into the ground)' });
+  return K.finish(101);
+}
+export function treePine() {
+  const K = new Kit('tree_pine');
+  limb(K, 'beam', V3(0, -0.3, 0), V3(0, 9.5, 0), 0.36, 0.08, 7);
+  for (let i = 0; i < 5; i++) { const y = 2.2 + i * 1.6, rad = 2.9 - i * 0.5; K.add('needles', new THREE.ConeGeometry(rad, 2.8, 11), M(0, y + 1.4, 0, i * 0.7)); }
+  return K.finish(103);
+}
+export function treeDead() {
+  const K = new Kit('tree_dead'); const r = rng(107);
+  // a twisted trunk in bent sections, forking branches, everything dark and bare
+  let p = V3(0, -0.3, 0); const pts = [p];
+  for (let i = 0; i < 5; i++) { p = p.clone().add(V3(Math.sin(i * 1.7) * 0.5, 1.3, Math.cos(i * 1.3) * 0.4)); pts.push(p); }
+  for (let i = 0; i < pts.length - 1; i++) limb(K, 'beam', pts[i], pts[i + 1], 0.46 - i * 0.07, 0.4 - i * 0.07, 7);
+  const grow = (a, dir, len, rad, depth) => {
+    const b = a.clone().addScaledVector(dir, len); limb(K, 'beam', a, b, rad, rad * 0.6, 5);
+    if (depth > 0) for (let k = 0; k < 2; k++) { const d2 = dir.clone().add(V3(r() - 0.5, r() * 0.3, r() - 0.5).multiplyScalar(1.3)).normalize(); grow(b, d2, len * 0.65, rad * 0.6, depth - 1); }
+  };
+  for (let i = 2; i < pts.length; i++) for (let k = 0; k < 2; k++) { const a = r() * 6.283; grow(pts[i], V3(Math.cos(a), 0.55 + r() * 0.4, Math.sin(a)).normalize(), 1.8 + r(), 0.16, 2); }
+  return K.finish(107);
+}
+
+// ---- THE LONELY FARMER'S HOMESTEAD ------------------------------------------------------------------
+// plank cottage on a stone footing, thatched roof, porch, woodshed with a log pile, well, haystack,
+// a split-rail fence round the garden, a scarecrow. Cottage door faces +z. About 22 × 18 m.
+export function hutFarm() {
+  const K = new Kit('hut_farm'); const r = rng(211);
+  const L = 7, Wd = 5, t = 0.3, eave = 2.7, pitch = 48 * D2R, ridge = eave + (Wd / 2) * Math.tan(pitch);
+  const front = new THREE.Matrix4().makeTranslation(-L / 2, 0, Wd / 2 - t / 2), back = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(L / 2, 0, -Wd / 2 + t / 2);
+  const planks = { out: 'wood', in: 'wood', side: 'beam', top: 'beam' };
+  wallSlab(K, front, L, t, eave, [rectPts(L / 2 - 1.2, 1.1, -0.01, 2.2), rectPts(L / 2 + 1.5, 0.8, 1.0, 1.75)], planks);
+  wallSlab(K, back, L, t, eave, [rectPts(L / 2, 0.8, 1.0, 1.75)], planks);
+  const gIn = Wd - 2 * t, gEnd = eave + t * Math.tan(pitch);
+  for (const sx of [-1, 1]) slabGableMats(K, new THREE.Matrix4().makeRotationY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(sx * (L / 2 - t / 2), 0, sx > 0 ? gIn / 2 : -gIn / 2), gIn, t, [], gEnd, ridge, 'wood');
+  // stone footing course and timber corner posts
+  for (const sz of [-1, 1]) for (const [a, b] of sz > 0 ? [[-L / 2, -1.85], [-0.65, L / 2]] : [[-L / 2, L / 2]]) K.add('stone', box(b - a, 0.38, t + 0.16), M((a + b) / 2, 0.19, sz * (Wd / 2 - t / 2)));
+  for (const sx of [-1, 1]) K.add('stone', box(t + 0.16, 0.38, Wd), M(sx * (L / 2 - t / 2), 0.19, 0));
+  for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) K.add('beam', box(0.22, eave, 0.22), M(x * (L / 2 - 0.08), eave / 2, z * (Wd / 2 - 0.08)));
+  K.add('beam', box(L + 0.1, 0.2, 0.24), M(0, eave - 0.1, Wd / 2 - 0.1)); K.add('beam', box(L + 0.1, 0.2, 0.24), M(0, eave - 0.1, -Wd / 2 + 0.1));
+  // thatched roof
+  const over = 0.55, slope = (Wd / 2 + over) / Math.cos(pitch);
+  for (const sz of [-1, 1]) { const cy = ridge - (Wd / 2 + over) / 2 * Math.tan(pitch), cz = sz * (Wd / 2 + over) / 2; K.add('thatch', box(L + 0.9, 0.38, slope), new THREE.Matrix4().makeRotationX(sz * pitch).setPosition(0, cy + 0.19 * Math.cos(pitch), cz + sz * 0.19 * Math.sin(pitch))); }
+  K.add('thatch', new THREE.CylinderGeometry(0.28, 0.28, L + 0.9, 10).rotateZ(Math.PI / 2), M(0, ridge + 0.38, 0));
+  // stone chimney up the west gable
+  K.add('stone', box(1.1, ridge + 1.3, 0.8), M(-L / 2 - 0.4, (ridge + 1.3) / 2, -0.4));
+  K.add('dressed', box(1.25, 0.16, 0.95), M(-L / 2 - 0.4, ridge + 1.36, -0.4));
+  // porch over the door: two posts, a plank roof
+  for (const x of [-2.6, -0.1]) K.add('beam', box(0.16, 2.3, 0.16), M(x, 1.15, Wd / 2 + 1.5));
+  K.add('beam', box(3.0, 0.16, 0.16), M(-1.35, 2.3, Wd / 2 + 1.5));
+  K.add('wood', box(3.4, 0.1, 1.9), new THREE.Matrix4().makeRotationX(0.2).setPosition(-1.35, 2.48, Wd / 2 + 0.85));
+  K.add('wood', box(1.0, 2.1, 0.06), new THREE.Matrix4().makeRotationY(1.25).setPosition(-1.75 + 0.5 * Math.cos(1.25), 1.05, Wd / 2 - t - 0.5 * Math.sin(1.25)));
+  for (const [x, z, ry] of [[1.5 - 0 + 0.5, Wd / 2 - t - 0.02, Math.PI], [0, -Wd / 2 + t + 0.02, 0]]) K.add('glow', new THREE.PlaneGeometry(0.6, 0.6), M(x, 1.38, z, ry));
+  K.add('flag', new THREE.PlaneGeometry(L - 2 * t, Wd - 2 * t).rotateX(-Math.PI / 2), M(0, 0.02, 0));
+  hearth(K, -L / 2 + 1.2, -0.4, r);
+  K.add('wood', box(1.4, 0.08, 0.7), M(1.6, 0.78, -1.2)); for (const [dx, dz] of [[-0.6, -0.27], [0.6, -0.27], [-0.6, 0.27], [0.6, 0.27]]) K.add('beam', box(0.07, 0.76, 0.07), M(1.6 + dx, 0.38, -1.2 + dz));
+  // woodshed lean-to on the east gable with a stacked log pile
+  for (const z of [-2.0, 2.0]) K.add('beam', box(0.16, 2.0, 0.16), M(L / 2 + 2.0, 1.0, z));
+  K.add('wood', box(2.4, 0.1, 4.8), new THREE.Matrix4().makeRotationZ(-0.22).setPosition(L / 2 + 1.05, 2.25, 0));
+  for (let row = 0; row < 5; row++) for (let k = 0; k < 11 - row; k++) {
+    const g = new THREE.CylinderGeometry(0.14, 0.14, 0.9, 7); g.rotateZ(Math.PI / 2); g.rotateY(Math.PI / 2);
+    K.add('beam', g, M(L / 2 + 1.1 + (r() - 0.5) * 0.06, 0.14 + row * 0.25, -1.6 + k * 0.29 + row * 0.145));
+  }
+  // the garden: split-rail fence (posts every 2.4 m, two rails), a gate gap toward the house
+  const fx0 = -2, fx1 = 9.2, fz0 = 6.4, fz1 = 13.6, posts = [];
+  for (let x = fx0; x <= fx1 + 0.01; x += (fx1 - fx0) / 5) posts.push([x, fz0], [x, fz1]);
+  for (let z = fz0 + (fz1 - fz0) / 3; z < fz1 - 0.1; z += (fz1 - fz0) / 3) posts.push([fx0, z], [fx1, z]);
+  for (const [x, z] of posts) K.add('beam', box(0.15, 1.35, 0.15), new THREE.Matrix4().makeRotationY(r() * 0.3).setPosition(x, 0.6, z));
+  const rail = (x0, z0, x1, z1) => { for (const y of [0.55, 1.05]) { const L2 = Math.hypot(x1 - x0, z1 - z0); K.add('beam', box(L2 + 0.25, 0.1, 0.08), new THREE.Matrix4().makeRotationY(Math.atan2(-(z1 - z0), x1 - x0)).setPosition((x0 + x1) / 2, y + (r() - 0.5) * 0.06, (z0 + z1) / 2)); } };
+  const sx = (fx1 - fx0) / 5;
+  for (let i = 0; i < 5; i++) { if (i !== 1) rail(fx0 + i * sx, fz0, fx0 + (i + 1) * sx, fz0); rail(fx0 + i * sx, fz1, fx0 + (i + 1) * sx, fz1); }
+  for (const x of [fx0, fx1]) rail(x, fz0, x, fz1);
+  // crops in rows, a scarecrow watching them
+  for (let row = 0; row < 5; row++) for (let k = 0; k < 13; k++) {
+    const g = new THREE.IcosahedronGeometry(0.16 + r() * 0.06, 1); g.scale(1, 0.7, 1); K.add('needles', g, M(fx0 + 0.9 + k * 0.78, 0.1, fz0 + 1.2 + row * 1.25));
+  }
+  const scx = 5.4, scz = 10.4;
+  K.add('beam', box(0.12, 2.4, 0.12), M(scx, 1.2, scz)); K.add('beam', box(1.8, 0.1, 0.1), M(scx, 1.7, scz));
+  K.add('wood', box(0.7, 0.8, 0.3), M(scx, 1.45, scz)); K.add('thatch', new THREE.SphereGeometry(0.26, 8, 6), M(scx, 2.25, scz));
+  K.add('beam', new THREE.ConeGeometry(0.42, 0.5, 10), M(scx, 2.6, scz)); K.add('thatch', new THREE.ConeGeometry(0.14, 0.4, 6).rotateZ(Math.PI / 2), M(scx - 0.95, 1.7, scz));
+  // the well: a stone ring, two posts, a little roof, a bucket on the crank
+  ringWall(K, 0.95, 0.7, 14, [0, 0.85], () => false, { out: 'stone', in: 'stoneIn', cap: 'dressed' }, M(-5.6, 0, 6.2));
+  for (const x of [-0.85, 0.85]) K.add('beam', box(0.13, 2.2, 0.13), M(-5.6 + x, 1.1, 6.2));
+  K.add('beam', new THREE.CylinderGeometry(0.06, 0.06, 1.9, 6).rotateZ(Math.PI / 2), M(-5.6, 1.65, 6.2));
+  K.add('wood', new THREE.CylinderGeometry(0.17, 0.14, 0.32, 8), M(-5.6, 1.15, 6.2));
+  for (const sz of [-1, 1]) K.add('thatch', box(2.2, 0.12, 0.9), new THREE.Matrix4().makeRotationX(sz * 0.7).setPosition(-5.6, 2.45, 6.2 + sz * 0.32));
+  K.add('glow', new THREE.CircleGeometry(0.6, 12).rotateX(-Math.PI / 2), M(-5.6, -0.5, 6.2));   // dark water catches the light
+  // haystack and a few stepping stones
+  K.add('thatch', new THREE.CylinderGeometry(1.5, 1.7, 1.6, 14), M(-7.4, 0.8, -3.6)); K.add('thatch', new THREE.ConeGeometry(1.55, 1.7, 14), M(-7.4, 2.45, -3.6));
+  for (let k = 0; k < 6; k++) K.add('flag', box(0.75, 0.08, 0.6), M(-1.2 + (r() - 0.5) * 0.3, 0.04, 3.5 + k * 0.62, r()));
+  K.snaps.push({ at: [-1.2, 0, Wd / 2], facing: [0, 0, 1], kind: 'door' });
+  return K.finish(211);
+}
+function slabGableMats(K, frame, len, T, holes, H, ridge, mat) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(len, 0); sh.lineTo(len, H); sh.lineTo(len / 2, ridge); sh.lineTo(0, H); sh.lineTo(0, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false }); g.translate(0, 0, -T / 2); g.applyMatrix4(frame);
+  splitByFacing(K, g, (n) => (Math.abs(n.y) > 0.7 ? 'beam' : mat));
+}
+
+// ---- THE WITCH'S HUT -----------------------------------------------------------------------------------
+// crooked plank walls leaning on a stone plinth, a tall bent roof shaped like a witch's hat with a crimson
+// band and gold buckle, a crooked chimney, violet windows, a cauldron of green brew, lanterns on crooked
+// posts, a ring of glowing mushrooms, charms hanging from the brim. Door faces +z.
+export function hutWitch() {
+  const K = new Kit('hut_witch'); const r = rng(313);
+  const F = 0.8, R = 2.7, Ri = 2.35, N = 20, STEP = 360 / N, top = F + 3.1, lean = 0.085;
+  K.add('stone', new THREE.CylinderGeometry(3.25, 3.6, F, 16), M(0, F / 2, 0));
+  K.add('flag', new THREE.CircleGeometry(3.25, 16).rotateX(-Math.PI / 2), M(0, F + 0.005, 0));
+  for (let s = 0; s < 3; s++) K.add('stone', box(1.6 - s * 0.1, F - s * 0.27, 0.42), M(0, (F - s * 0.27) / 2, 3.45 + 0.4 * (s + 1) - 0.2));
+  const shear = new THREE.Matrix4().set(1, lean, 0, -lean * 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const DOOR = halfOpenFor(1.2, Ri, N), near = (t, a, h) => Math.abs(((t - a + 540) % 360) - 180) < h, WIN = [126 + STEP / 2, -108 - STEP / 2];
+  ringWall(K, R, Ri, N, [F, F + 0.6, F + 1.5, F + 2.4, top], (th, y) => (y < F + 2.4 && near(th, 0, DOOR)) || (y > F + 1.5 && y < F + 2.4 && WIN.some((a) => near(th, a, STEP / 2 + 0.01))), { out: 'wood', in: 'wood', cap: 'beam' }, shear);
+  K.add('beam', box(2 * R * Math.sin(DOOR * D2R) + 0.4, 0.26, 0.5), new THREE.Matrix4().makeTranslation(0, F + 2.52, (R + Ri) / 2).premultiply(shear));
+  for (const a of WIN) { const q = a * D2R; K.add('glowWitch', new THREE.PlaneGeometry(0.5, 0.7), new THREE.Matrix4().makeRotationY(q + Math.PI).setPosition((Ri + 0.02) * Math.sin(q), F + 1.95, (Ri + 0.02) * Math.cos(q)).premultiply(shear)); }
+  // the hat: rings up a bent spine, the tip curling over, a wide drooping brim
+  const cx0 = lean * top, NS = 18, NR = 16, ring = [];
+  for (let j = 0; j <= NR; j++) {
+    const t = j / NR, y = top - 0.15 + 6.8 * (t - 0.42 * t ** 4), x = cx0 + 3.4 * t ** 3, rad = 3.0 * (1 - t) ** 1.25 + 0.05;
+    const row = []; for (let i = 0; i <= NS; i++) { const a = i / NS * 6.283; row.push(V3(x + rad * Math.cos(a), y - (t > 0.75 ? (t - 0.75) * 2.4 * Math.cos(a) * 0.0 : 0) + 0.05 * Math.sin(a * 3 + j), rad * Math.sin(a))); }
+    ring.push(row);
+  }
+  const quads = (rows, out, flip) => { for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < rows[j].length - 1; i++) { const a = rows[j][i], b = rows[j][i + 1], c = rows[j + 1][i + 1], d = rows[j + 1][i]; if (flip) out.push(a, c, b, a, d, c); else out.push(a, b, c, a, c, d); } };
+  const hat = [], hatIn = []; quads(ring, hat, true); quads(ring, hatIn, false);
+  K.add('beam', new THREE.BufferGeometry().setFromPoints(hat)); K.add('beam', new THREE.BufferGeometry().setFromPoints(hatIn));
+  const brimIn = [], brimOut = []; for (let i = 0; i <= NS * 2; i++) { const a = i / (NS * 2) * 6.283; brimIn.push(V3(cx0 + 2.9 * Math.cos(a), top - 0.1, 2.9 * Math.sin(a))); brimOut.push(V3(cx0 + 4.15 * Math.cos(a), top - 0.55 + 0.16 * Math.sin(a * 5), 4.15 * Math.sin(a))); }
+  const brim = [], brimU = []; quads([brimIn, brimOut], brim, true); quads([brimIn, brimOut], brimU, false);
+  K.add('beam', new THREE.BufferGeometry().setFromPoints(brim)); K.add('beam', new THREE.BufferGeometry().setFromPoints(brimU));
+  // crimson band with a gold buckle facing the door, like the red witch's hat
+  const bandRows = [0.06, 0.13].map((t) => { const y = top - 0.15 + 6.8 * (t - 0.42 * t ** 4), x = cx0 + 3.4 * t ** 3, rad = (3.0 * (1 - t) ** 1.25 + 0.04) * 1.03; const row = []; for (let i = 0; i <= NS; i++) { const a = i / NS * 6.283; row.push(V3(x + rad * Math.cos(a), y, rad * Math.sin(a))); } return row; });
+  const band = []; quads(bandRows, band, true); K.add('enamel', new THREE.BufferGeometry().setFromPoints(band));
+  for (const [w, h, dx, dy] of [[0.56, 0.08, 0, 0.24], [0.56, 0.08, 0, -0.24], [0.08, 0.56, 0.24, 0], [0.08, 0.56, -0.24, 0], [0.06, 0.5, 0, 0]]) K.add('gold', box(w, h, 0.07), M(cx0 + dx, top + 0.5 + dy, 2.76 + 0.04));
+  // crooked chimney poking through the hat
+  let cp = V3(-1.5, top - 0.6, -1.1);
+  for (let k = 0; k < 5; k++) { const nxt = cp.clone().add(V3(-0.12 + Math.sin(k) * 0.12, 1.0, 0.1 * Math.cos(k * 2))); K.add('stone', box(0.75 - k * 0.05, 1.05, 0.75 - k * 0.05), new THREE.Matrix4().makeRotationY(k * 0.25).setPosition((cp.x + nxt.x) / 2, (cp.y + nxt.y) / 2, (cp.z + nxt.z) / 2)); cp = nxt; }
+  K.add('glowWitch', new THREE.CircleGeometry(0.22, 8).rotateX(-Math.PI / 2), M(cp.x, cp.y - 0.4, cp.z));
+  // charms hanging from the brim
+  for (let k = 0; k < 7; k++) { const a = (k / 7 * 300 + 40) * D2R, x = cx0 + 3.9 * Math.cos(a), z = 3.9 * Math.sin(a), y0 = top - 0.5, len = 0.6 + r() * 0.7; K.add('iron', box(0.015, len, 0.015), M(x, y0 - len / 2, z)); K.add(k % 2 ? 'glowWitch' : 'dressed', k % 2 ? new THREE.OctahedronGeometry(0.1) : box(0.06, 0.22, 0.06), M(x, y0 - len - 0.08, z, r() * 3)); }
+  // inside: a door ajar, shelves of bottles, a table, a broom
+  K.add('wood', box(1.05, 2.3, 0.07), new THREE.Matrix4().makeRotationY(1.1).setPosition(-0.55 + 0.52 * Math.cos(1.1), F + 1.15, Ri + 0.12 - 0.52 * Math.sin(1.1)));
+  K.add('beam', box(1.6, 0.06, 0.35), M(0.2, F + 1.3, -2.1)); K.add('beam', box(1.6, 0.06, 0.35), M(0.2, F + 1.85, -2.1));
+  for (let k = 0; k < 9; k++) K.add(k % 3 ? 'glowBrew' : 'glowWitch', new THREE.CylinderGeometry(0.05, 0.07, 0.22, 6), M(-0.45 + k * 0.16, F + (k < 5 ? 1.44 : 1.99), -2.1));
+  K.add('wood', box(1.1, 0.07, 0.7), M(-1.0, F + 0.75, -0.6)); for (const [dx, dz] of [[-0.45, -0.27], [0.45, -0.27], [-0.45, 0.27], [0.45, 0.27]]) K.add('beam', box(0.06, 0.74, 0.06), M(-1.0 + dx, F + 0.37, -0.6 + dz));
+  K.add('beam', box(0.05, 1.5, 0.05), new THREE.Matrix4().makeRotationZ(0.25).setPosition(1.35, F + 0.75, 1.7)); K.add('thatch', new THREE.ConeGeometry(0.16, 0.45, 8), new THREE.Matrix4().makeRotationZ(0.25).setPosition(1.52, F + 0.12, 1.7));
+  // the cauldron on its fire
+  const cz = 5.4, cxx = 2.6;
+  const pot = new THREE.SphereGeometry(0.72, 14, 8, 0, 6.283, Math.PI / 2, Math.PI / 2); K.add('iron', pot, M(cxx, 1.05, cz));
+  K.add('iron', new THREE.TorusGeometry(0.72, 0.06, 6, 16).rotateX(Math.PI / 2), M(cxx, 1.05, cz));
+  K.add('glowBrew', new THREE.CircleGeometry(0.68, 14).rotateX(-Math.PI / 2), M(cxx, 0.98, cz));
+  for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283; limb(K, 'iron', V3(cxx + 0.95 * Math.cos(a), 0, cz + 0.95 * Math.sin(a)), V3(cxx + 0.55 * Math.cos(a), 1.0, cz + 0.55 * Math.sin(a)), 0.04, 0.035, 4); }
+  for (let k = 0; k < 4; k++) K.add('beam', box(0.9, 0.12, 0.12), M(cxx, 0.08, cz, k * 0.8));
+  K.add('glow', new THREE.ConeGeometry(0.3, 0.45, 7), M(cxx, 0.3, cz));
+  // lanterns on crooked posts along the path, a ring of glowing mushrooms
+  for (const [x, z, tilt] of [[-1.6, 6.2, 0.18], [1.4, 9.0, -0.2], [-1.9, 11.6, 0.15]]) {
+    const top2 = V3(x + Math.sin(tilt) * 2.4, 2.4, z); limb(K, 'beam', V3(x, -0.2, z), top2, 0.09, 0.06, 5);
+    K.add('beam', box(0.7, 0.06, 0.06), M(top2.x + 0.3, 2.35, z)); K.add('iron', box(0.015, 0.35, 0.015), M(top2.x + 0.6, 2.15, z));
+    K.add('glowWitch', box(0.2, 0.28, 0.2), M(top2.x + 0.6, 1.85, z));
+  }
+  for (let k = 0; k < 11; k++) {
+    const a = k / 11 * 6.283 + r() * 0.2, x = -5.0 + 2.6 * Math.cos(a), z = 2.4 + 2.6 * Math.sin(a), h = 0.25 + r() * 0.35, cr = 0.18 + r() * 0.16;
+    K.add('dressed', new THREE.CylinderGeometry(cr * 0.35, cr * 0.45, h, 6), M(x, h / 2, z));
+    K.add('glowMush', new THREE.SphereGeometry(cr, 10, 5, 0, 6.283, 0, Math.PI / 2), M(x, h - 0.02, z));
+  }
+  for (let k = 0; k < 4; k++) { const a = r() * 6.283; ivyCard(K, V3(R * Math.cos(a) + lean * top, top - 0.2, R * Math.sin(a)), V3(Math.cos(a), 0, Math.sin(a)), 0.9, 2.0, r); }
+  K.snaps.push({ at: [0, F, R], facing: [0, 0, 1], kind: 'door (up three steps)' });
+  return K.finish(313);
+}
+
 export const PIECES = {
   wall_4m: () => wallStraight(4), wall_8m: () => wallStraight(8), wall_broken_8m: () => wallStraight(8, { ruin: true }),
   wall_16m: () => wallStraight(16, { stairs: [2.4], buttress: true }),
@@ -536,6 +826,8 @@ export const PIECES = {
   wall_ruin_24m: () => wallStraight(24, { name: 'wall_ruin_24m', breaches: [{ c: 6.5, w: 3.2 }, { c: 17.5, w: 4.5 }], buttress: true, seed: 97 }),
   wall_end_ruin: () => wallStraight(4, { name: 'wall_end_ruin', endRuin: true, seed: 71 }),
   wall_corner: wallCorner,
-  hut_round: hutRound, hut_long: () => hutLong(), hut_ruin: () => hutLong({ ruin: true }), tower: () => tower(), tower_corner: () => tower({ name: 'tower_corner', walk: [90, 180], ground: 135 }),
+  hut_round: hutRound, hut_long: () => hutLong(), hut_ruin: () => hutLong({ ruin: true }),
+  hut_farm: hutFarm, hut_witch: hutWitch, tree_oak: treeOak, tree_pine: treePine, tree_dead: treeDead,
+  wall_slope_16m_up2m: () => wallSlope(16, 2), wall_slope_16m_up4m: () => wallSlope(16, 4), wall_joint_pier: wallPier, tower_footing: towerFooting, tower: () => tower(), tower_corner: () => tower({ name: 'tower_corner', walk: [90, 180], ground: 135 }),
   tower_ruin: () => tower({ name: 'tower_corner_ruin', walk: [90, 180], ground: 135, ruin: true }), gate_block: gateBlock, keep_great_hall: keepHall, prop_banner: bannerProp,
 };

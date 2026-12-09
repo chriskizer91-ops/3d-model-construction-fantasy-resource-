@@ -6,6 +6,7 @@ const css = `
 #ttl{position:fixed;left:14px;top:12px;font:600 15px/1.2 Georgia,serif;letter-spacing:.06em;color:#f0e2f4;text-shadow:0 1px 6px #000;pointer-events:none}
 #ttl small{display:block;font:400 11px/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#modes::-webkit-scrollbar{display:none}#modes .chip{flex:none;padding:6px 10px}
 #sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#sub::-webkit-scrollbar{display:none}#sub .chip{flex:none}
 .chip{border:1px solid rgba(234,220,240,.28);background:rgba(40,18,38,.6);color:#eadcf0;border-radius:16px;padding:6px 11px;font:inherit;cursor:pointer;min-height:34px}
 .chip.on{background:#c9a35a;border-color:#c9a35a;color:#1a1008}
@@ -34,7 +35,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="note"></div>
 </div>`);
 
-const NICE = { wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
+const NICE = { hut_farm: 'Farmstead', hut_witch: "Witch's hut", tree_oak: 'Oak', tree_pine: 'Pine', tree_dead: 'Dead tree', wall_slope_16m_up2m: 'Slope wall +2 m', wall_slope_16m_up4m: 'Slope wall +4 m', wall_joint_pier: 'Wall joint', tower_footing: 'Tower footing', wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
   hut_round: 'Round hut', hut_long: 'Cottage', hut_ruin: 'Ruined cottage', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
   tower_ruin: 'Ruined tower', gate_block: 'Gate block', keep_great_hall: 'Keep (great hall)', prop_banner: 'Banner' };
 
@@ -64,6 +65,12 @@ setTimeout(() => {
       V.setView('vthree'); const st = V.stats.scene('village');
       note.textContent = `${st.copies} copies of ${st.kinds} pieces: long walls, the same gatehouse, 12 huts.`;
     }
+    function wilds() {
+      V.setWalk(false); V.setMode('wilds'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['wthree', '¾'], ['wwall', 'Hill wall'], ['wfarm', 'Farmstead'], ['wwitch', "Witch's hut"]], (k) => V.setView(k));
+      V.setView('wthree');
+      note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
+    }
     function shelf() {
       V.setWalk(false); V.setMode('shelf'); walkUI(false);
       const pick = (k) => { const s = V.showPiece(k); note.textContent = `${NICE[k]}: ${fmt(s.tris)} triangles · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; };
@@ -82,7 +89,9 @@ setTimeout(() => {
     }
     function walk() {
       walkUI(true); panel.style.display = 'none';
-      const vil = V.current === 'village';
+      const vil = V.current === 'village', wil = V.current === 'wilds';
+      if (wil) { chips(sub, [['farm', 'Farmstead'], ['witch', "Witch's hut"], ['woods', 'Woods'], ['htower', 'Tower door'], ['hillwall', 'Hill wall walk']], (k) => V.setWalk(true, k)); V.setWalk(true, 'farm');
+        note.textContent = 'You are 2 m tall. Walk up the hills; climb a tower stair to walk the wall as it rises and falls.'; return; }
       chips(sub, vil ? [['road', 'Road'], ['lane', 'Lane'], ['hut', 'Cottage door'], ['stair', 'Wall stair'], ['vwall', 'Wall walk']]
         : [['road', 'Road'], ['bailey', 'Courtyard'], ['keep', 'Hall door'], ['tower', 'Gate tower'], ['wall', 'Wall walk']], (k) => V.setWalk(true, k));
       V.setWalk(true, 'road');
@@ -95,9 +104,9 @@ setTimeout(() => {
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ castle, village, shelf, walk, colours })[k]();
+      ({ castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };

@@ -7,8 +7,8 @@ ROOT = '/home/claude/kit'; OUT = sys.argv[1] if len(sys.argv) > 1 else ROOT + '/
 P = json.load(open(ROOT + '/tools/presets.json'))
 SRC = ROOT + '/tex_game'
 COLOR = {'stone': 'stone_wall', 'stoneIn': 'stone_wall_inside', 'dressed': 'stone_wall', 'flag': 'flagstones', 'rubble': 'rubble', 'wood': 'wood_planks',
-         'beam': 'wood_beam', 'thatch': 'thatch', 'ground': 'ground_moss', 'iron': 'iron'}
-OUTNAME = lambda mat: 'dressed_color.jpg' if mat == 'dressed' else COLOR[mat] + '_color.jpg'
+         'beam': 'wood_beam', 'thatch': 'thatch', 'ground': 'ground_moss', 'iron': 'iron', 'foliage': 'ground_moss', 'needles': 'ground_moss'}
+OUTNAME = lambda mat: f'{mat}_color.jpg' if mat in ('dressed', 'foliage', 'needles') else COLOR[mat] + '_color.jpg'
 DRESSED_TINT = np.array([1.42, 1.36, 1.38])
 hexrgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def grade(a, g):
@@ -29,10 +29,11 @@ for key, pre in P.items():
     g = pre['grade']
     for mat, base in COLOR.items():
         a = np.asarray(Image.open(f'{SRC}/{base}_color.jpg').convert('RGB')).astype(float)
-        if g: a = grade(a, g[mat])
+        gm = g.get(mat) if g else None
+        if gm: a = grade(a, gm)
         elif mat == 'dressed': a = a * DRESSED_TINT
         save_rgb(a, f'{d}/{OUTNAME(mat)}')
-    if g:
+    if g and g.get('ivy'):
         im = np.asarray(Image.open(f'{SRC}/ivy_cards.png').convert('RGBA')).astype(float)
         rgb = grade_ivy(im[..., :3], im[..., 3], g['ivy'])
         Image.fromarray(np.dstack([np.clip(rgb, 0, 255), im[..., 3]]).astype(np.uint8)).save(f'{d}/ivy_cards.png', optimize=True)

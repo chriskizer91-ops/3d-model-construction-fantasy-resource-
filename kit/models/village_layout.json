@@ -484,6 +484,135 @@
     "kind": "door"
    }
   ],
+  "hut_farm": [
+   {
+    "at": [
+     -1.2,
+     0,
+     2.5
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "door"
+   }
+  ],
+  "hut_witch": [
+   {
+    "at": [
+     0,
+     0.8,
+     2.7
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "door (up three steps)"
+   }
+  ],
+  "tree_oak": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (sink 0.3 m into the ground)"
+   }
+  ],
+  "tree_pine": [],
+  "tree_dead": [],
+  "wall_slope_16m_up2m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     16,
+     2,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_slope_16m_up4m": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     -1,
+     0,
+     0
+    ]
+   },
+   {
+    "at": [
+     16,
+     4,
+     0
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   }
+  ],
+  "wall_joint_pier": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "joint between two wall stretches at any angle"
+   }
+  ],
+  "tower_footing": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "tower sits on top"
+   }
+  ],
   "tower": [
    {
     "at": [

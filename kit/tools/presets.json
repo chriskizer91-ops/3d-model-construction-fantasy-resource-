@@ -33,7 +33,16 @@
    1.15,
    0.4
   ],
-  "grade": null
+  "grade": {
+   "foliage": [
+    "#566a30",
+    0.6
+   ],
+   "needles": [
+    "#2e4228",
+    0.5
+   ]
+  }
  },
  "sunset": {
   "name": "Sunset Compass",
@@ -113,7 +122,15 @@
    "ivy": {
     "leaf": "#56602e",
     "flower": "#e08ab8"
-   }
+   },
+   "foliage": [
+    "#b46e9a",
+    0.55
+   ],
+   "needles": [
+    "#3e4630",
+    0.5
+   ]
   }
  },
  "observatory": {
@@ -194,7 +211,15 @@
    "ivy": {
     "leaf": "#3c4a30",
     "flower": "#c0a8e8"
-   }
+   },
+   "foliage": [
+    "#8478b4",
+    0.5
+   ],
+   "needles": [
+    "#2a3c3a",
+    0.45
+   ]
   },
   "rough": {
    "flag": 0.6
@@ -278,7 +303,15 @@
    "ivy": {
     "leaf": "#86962e",
     "flower": "#b080e0"
-   }
+   },
+   "foliage": [
+    "#94a838",
+    0.6
+   ],
+   "needles": [
+    "#2e4a2c",
+    0.5
+   ]
   }
  },
  "orchard": {
@@ -359,7 +392,15 @@
    "ivy": {
     "leaf": "#5c6c2a",
     "flower": "#f09ab4"
-   }
+   },
+   "foliage": [
+    "#d88a9c",
+    0.55
+   ],
+   "needles": [
+    "#4a5a2c",
+    0.5
+   ]
   }
  },
  "waterworks": {
@@ -440,7 +481,15 @@
    "ivy": {
     "leaf": "#4e6a2c",
     "flower": "#f4a0c0"
-   }
+   },
+   "foliage": [
+    "#e094b0",
+    0.55
+   ],
+   "needles": [
+    "#3a5a30",
+    0.5
+   ]
   }
  },
  "harbor": {
@@ -521,7 +570,15 @@
    "ivy": {
     "leaf": "#3e5030",
     "flower": "#b8a0e8"
-   }
+   },
+   "foliage": [
+    "#34503a",
+    0.55
+   ],
+   "needles": [
+    "#24382a",
+    0.5
+   ]
   },
   "rough": {
    "flag": 0.42,
@@ -606,7 +663,15 @@
    "ivy": {
     "leaf": "#3a5a2c",
     "flower": "#a890e0"
-   }
+   },
+   "foliage": [
+    "#9a84d0",
+    0.55
+   ],
+   "needles": [
+    "#24402a",
+    0.5
+   ]
   }
  }
 }

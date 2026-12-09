@@ -27,9 +27,24 @@ pack, so 20 towers cost hardly more storage than one.
 | `hut_round` | 1,520 | 96.5 | Round stone hut, thatched cone roof (eaves 2.3 m, so a 2 m person passes under), open door, hearth, rafters, lit window |
 | `hut_long` | 704 | 60.5 | Stone cottage 8 × 5 m: thatched gable roof, chimney, open door, hearth, table, lit windows |
 | `hut_ruin` | 1,080 | 94.1 | The cottage roofless and broken down, fallen roof beams, rubble, ivy |
+| `hut_farm` | 8,044 | 653 | The lonely farmer's homestead: plank cottage on a stone footing, thatch, chimney, porch, woodshed with stacked logs, well, haystack, split-rail fence round a garden of crops, scarecrow |
+| `hut_witch` | 4,350 | 369 | The witch's hut: crooked leaning plank walls on a stone plinth (three steps up), a tall bent roof shaped like a witch's hat with a crimson band and gold buckle, crooked chimney, violet windows, shelves of glowing bottles, broom, a cauldron of green brew, lanterns on crooked posts, a ring of glowing mushrooms, hanging charms |
+| `tree_oak` / `tree_pine` / `tree_dead` | 616 / 124 / 630 | 57 / 12 / 57 | Woods. Leafy trees take each colour preset's blossom colour |
+| `wall_slope_16m_up2m`, `wall_slope_16m_up4m` | 310 / 470 | 28 / 39 | Wall that climbs 2 or 4 m over 16 m; the wall walk climbs in steps a person can walk (about 0.25 m each); turn it round to go downhill |
+| `wall_joint_pier` | small | 9 | Round pier that joins two wall stretches at any angle |
+| `tower_footing` | small | 10 | Stone footing that goes 4 m down under a tower standing on uneven ground |
 | `prop_banner` | 176 | 15.7 | Hanging banner on a gold pole |
 
 Shared textures (`models/textures/`): **1.1 MB** for the whole kit (thatch added).
+
+## Walls that follow the ground (build on site)
+
+`wallRun(points, { ground })` in `src/pieces.js` builds a wall along any line of points on the land:
+`[{ x, z, y, tower }]` (y = ground height). Each stretch climbs or drops with the ground; the wall walk climbs in
+walkable steps, the battlements step with it, the footing goes 2.2 m below the lowest ground under it so uneven ground
+never shows a gap, and round piers fill each joint. Points marked `tower` leave room for a tower (place `tower` plus
+`tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
+directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
 ## Colour presets
 
@@ -75,6 +90,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/presets/` | One texture folder per colour preset, plus the lighting numbers for each |
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
+| `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
 | `models/RuinKit_Village_demo.glb` | The walled village: gatehouse, 136 m of long wall, four corner towers, 12 huts: **3.0 MB** |
 | `textures_master/` | **High-detail originals**: every texture at full 1024 px as lossless PNG, with 16-bit height maps, plus the full banner from your picture |
 | `src/`, `tools/` | The code that builds every piece and the textures. Re-running it rebuilds everything |
@@ -91,6 +107,7 @@ python3 tools/pack.py            # game pack into the viewer
 python3 tools/build.py           # viewer -> out/index.html
 python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk
+python3 tools/walktest_wilds.py    # walk test: farm cottage, witch's hut steps, hill tower stair, wall walk over the hills
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

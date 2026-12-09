@@ -22,7 +22,8 @@ TINT = {'dressed': [1.42, 1.36, 1.38, 1]}
 FACTORS = {'thatch': (0, 1), 'stone': (0, .95), 'stoneIn': (0, .95), 'dressed': (0, .85), 'flag': (0, .95), 'rubble': (0, 1), 'wood': (0, .85), 'beam': (0, .85), 'iron': (.7, .55), 'gold': (.8, .4), 'glow': (0, 1)}
 def files_for(mat):
     if mat in CARDS: return [CARDS[mat], None]
-    if mat == 'dressed': return ['dressed_color.jpg', 'stone_wall_normal.jpg']   # pale trim has its own colour file
+    if mat in ('dressed',): return ['dressed_color.jpg', 'stone_wall_normal.jpg']   # pale trim has its own colour file
+    if mat in ('foliage', 'needles'): return [f'{mat}_color.jpg', 'ground_moss_normal.jpg']   # trees: own colour per preset
     if mat in MAPS: return [MAPS[mat] + '_color.jpg', MAPS[mat] + '_normal.jpg']
     return [None, None]
 
@@ -45,7 +46,11 @@ def wire(path, mode, texdir_rel='../textures/'):
         if col: pbr.baseColorTexture = TextureInfo(index=tex(col, k in CARDS))
         if nrm: m.normalTexture = NormalMaterialTexture(index=tex(nrm, False), scale=1.1)
         if k == 'gold': pbr.baseColorFactor = [0.79, 0.64, 0.35, 1]
+        if k == 'enamel': pbr.baseColorFactor = [0.48, 0.06, 0.19, 1]; pbr.roughnessFactor = 0.35
         if k == 'glow': m.emissiveFactor = [1, 0.48, 0.17]; pbr.baseColorFactor = [1, 0.6, 0.3, 1]
+        GL = {'glowWitch': [0.76, 0.26, 1.0], 'glowBrew': [0.32, 1.0, 0.39], 'glowMush': [0.24, 0.83, 1.0]}
+        if k in GL: m.emissiveFactor = GL[k]; pbr.baseColorFactor = GL[k] + [1]
+        if k in ('foliage', 'thatch'): m.doubleSided = True
         if k in CARDS: m.alphaMode, m.alphaCutoff, m.doubleSided = 'MASK', 0.45, True
         if k == 'thatch': m.doubleSided = True
     if mode == 'embed': g.buffers[0].byteLength = len(blob); g.set_binary_blob(blob)
@@ -61,10 +66,11 @@ subprocess.run(['python3', ROOT + '/tools/export_presets.py', OUT], check=True)
 sizes = {}
 for k, b64 in data['pieces'].items():
     f = f'{OUT}/pieces/{k}.glb'; open(f, 'wb').write(base64.b64decode(b64)); shrink(f); wire(f, 'external'); sizes[k] = os.path.getsize(f)
-for k in ['all', 'castle', 'village']:
-    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb'}[k]
+for k in ['all', 'castle', 'village', 'wilds']:
+    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb'}[k]
     open(f, 'wb').write(base64.b64decode(data[k])); shrink(f); wire(f, 'embed'); sizes[os.path.basename(f)] = os.path.getsize(f)
 json.dump({'layout': data['layout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/castle_layout.json', 'w'), indent=1)
+json.dump(data['wildsLayout'], open(f'{OUT}/wilds_layout.json', 'w'), indent=1)
 json.dump({'layout': data['villageLayout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/village_layout.json', 'w'), indent=1)
 tex = sum(os.path.getsize(f'{OUT}/textures/{f}') for f in os.listdir(OUT + '/textures'))
 print(json.dumps({k: round(v / 1024, 1) for k, v in sizes.items()}, indent=0)); print('shared textures KB', round(tex / 1024))
