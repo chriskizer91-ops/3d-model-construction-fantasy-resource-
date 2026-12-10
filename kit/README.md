@@ -4,6 +4,8 @@ Digital Legos for building ruined castles, keeps and towns. Every piece is model
 1 m grid, with standard heights, so pieces join without gaps. Every piece uses the same small texture
 pack, so 20 towers cost hardly more storage than one.
 
+**For a new conversation:** start with `docs/INSTRUCTIONS_FOR_A_NEW_CONVERSATION.md`, then `docs/WHAT_TO_MODEL.md`.
+
 **Viewer:** `viewer/index.html` (orbit the castle, look at each piece on its own, or walk through at 2 m tall).
 
 ## The pieces
