@@ -706,6 +706,10 @@ export function hutFarm() {
   for (const [x, z, ry] of [[1.5 - 0 + 0.5, Wd / 2 - t - 0.02, Math.PI], [0, -Wd / 2 + t + 0.02, 0]]) K.add('glow', new THREE.PlaneGeometry(0.6, 0.6), M(x, 1.38, z, ry));
   K.add('flag', new THREE.PlaneGeometry(L - 2 * t, Wd - 2 * t).rotateX(-Math.PI / 2), M(0, 0.02, 0));
   hearth(K, -L / 2 + 1.2, -0.4, r);
+  // a tie beam across the room over the table, and a short chain down to the lantern hook
+  K.add('beam', box(0.2, 0.22, Wd - 2 * t + 0.02), M(1.6, eave - 0.2, 0));
+  K.add('iron', box(0.025, eave - 0.31 - 2.25, 0.025), M(1.6, (eave - 0.31 + 2.25) / 2, -1.2 + 0.0));
+  K.add('iron', box(0.03, 0.03, 1.2), M(1.6, eave - 0.32, -0.6));
   K.add('wood', box(1.4, 0.08, 0.7), M(1.6, 0.78, -1.2)); for (const [dx, dz] of [[-0.6, -0.27], [0.6, -0.27], [-0.6, 0.27], [0.6, 0.27]]) K.add('beam', box(0.07, 0.76, 0.07), M(1.6 + dx, 0.38, -1.2 + dz));
   // woodshed lean-to on the east gable with a stacked log pile
   for (const z of [-2.0, 2.0]) K.add('beam', box(0.16, 2.0, 0.16), M(L / 2 + 2.0, 1.0, z));
@@ -741,7 +745,7 @@ export function hutFarm() {
   // haystack and a few stepping stones
   K.add('thatch', new THREE.CylinderGeometry(1.5, 1.7, 1.6, 14), M(-7.4, 0.8, -3.6)); K.add('thatch', new THREE.ConeGeometry(1.55, 1.7, 14), M(-7.4, 2.45, -3.6));
   for (let k = 0; k < 6; k++) K.add('flag', box(0.75, 0.08, 0.6), M(-1.2 + (r() - 0.5) * 0.3, 0.04, 3.5 + k * 0.62, r()));
-  K.snaps.push({ at: [-1.2, 0, Wd / 2], facing: [0, 0, 1], kind: 'door' });
+  K.snaps.push({ at: [-1.2, 0, Wd / 2], facing: [0, 0, 1], kind: 'door' }, { at: [1.6, 2.25, -1.2], facing: [0, -1, 0], kind: 'lantern hook: hang the Faire Lantern (n1-p3) here by its hang point' });
   return K.finish(211);
 }
 function slabGableMats(K, frame, len, T, holes, H, ridge, mat) {

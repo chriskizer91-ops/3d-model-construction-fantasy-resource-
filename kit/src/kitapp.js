@@ -13,6 +13,8 @@ import { TEX } from './tex_data.js';
 import PRESETS from '../tools/presets.json';
 export { PRESETS };
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { FAIRE_LANTERN } from './props_data.js';
 
 // material key → texture files in the pack
 const MAT = {
@@ -260,11 +262,29 @@ export function startViewer(el) {
     lane.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(0.72), 3)); }
   lane.position.set(0, 0.011, -22); lane.receiveShadow = true; SCENES.village.grp.add(lane);
   let current = 'castle';
+  // ---- real props from his item repo: the Faire Lantern lights the farm cottage
+  // (its hang point is its origin; its globe's middle is 0.257 m below that)
+  const HOOK = new THREE.Vector3(1.6, 2.25, -1.2);
+  const lanternReady = new Promise((res) => {
+    const bin = Uint8Array.from(atob(FAIRE_LANTERN), (c) => c.charCodeAt(0)).buffer;
+    new GLTFLoader().parse(bin, '', (g) => res(g.scene), () => res(null));
+  });
+  function hangLantern(parent, hutMatrix) {
+    lanternReady.then((L) => {
+      if (!L) return;
+      const lan = L.clone(true); lan.position.copy(HOOK).applyMatrix4(hutMatrix); lan.quaternion.setFromRotationMatrix(hutMatrix);
+      lan.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+      const glow = new THREE.PointLight(0xffd99a, 9, 10, 2); glow.position.set(0, -0.257, 0); lan.add(glow);
+      parent.add(lan); dirty = 3;
+    });
+  }
+  for (const S of Object.values(SCENES)) for (const p of S.plan) if (p.piece === 'hut_farm') hangLantern(S.grp, new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(1, 1, 1)));
   // ---- the shelf: one piece at a time, on its own
   const shelf = new THREE.Group(); shelf.visible = false; scene.add(shelf);
   function showPiece(name) {
     shelf.clear(); const B = built[name];
     for (const [mat, g] of Object.entries(B.meshes)) { const m = new THREE.Mesh(g, mats[mat]); m.castShadow = !NOSHADOW.has(mat); m.receiveShadow = true; shelf.add(m); }
+    if (name === 'hut_farm') hangLantern(shelf, new THREE.Matrix4());
     const bb = new THREE.Box3().setFromObject(shelf), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
     const rad = s.length() / 2, d = rad / Math.sin((34 / 2) * Math.PI / 180) / Math.min(1, camera.aspect) * 0.95;
     controls.target.copy(c); camera.fov = 34; camera.position.set(c.x - d * 0.6, c.y + d * 0.38, c.z + d * 0.7);

@@ -497,6 +497,19 @@
      1
     ],
     "kind": "door"
+   },
+   {
+    "at": [
+     1.6,
+     2.25,
+     -1.2
+    ],
+    "facing": [
+     0,
+     -1,
+     0
+    ],
+    "kind": "lantern hook: hang the Faire Lantern (n1-p3) here by its hang point"
    }
   ],
   "hut_witch": [

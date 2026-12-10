@@ -21,3 +21,10 @@ for f in sorted(os.listdir(dst)):
 open(os.path.join(root, 'src/tex_data.js'), 'w').write('export const TEX = ' + json.dumps(out) + ';\n')
 tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst))
 print('game pack', len(out), 'images', round(tot / 1024), 'KB')
+
+# real props from his item repo (kept in props/), embedded for the viewer
+props = {'FAIRE_LANTERN': 'n1-p3-faire-lantern.glb'}
+with open(os.path.join(root, 'src/props_data.js'), 'w') as f:
+    for k, fn in props.items():
+        f.write(f'export const {k} = "' + base64.b64encode(open(os.path.join(root, 'props', fn), 'rb').read()).decode() + '";\n')
+print('props embedded', list(props))
