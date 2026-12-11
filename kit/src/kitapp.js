@@ -16,6 +16,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FAIRE_LANTERN, SIGNAL_LANTERN, FOXFIRE_LANTERN } from './props_data.js';
 import * as RU from './ruins.js';
+import * as FO from './forest.js';
 
 // material key → texture files in the pack
 const MAT = {
@@ -25,10 +26,13 @@ const MAT = {
   ivy: { map: 'ivy_cards', alpha: true }, banner: { map: 'banner', alpha: true },
   gold: { color: 0xc9a35a, rough: 0.4, metal: 0.8 }, glow: { glow: true }, enamel: { color: 0x7a1030, rough: 0.3 },
   foliage: { t: 'ground_moss', rough: 0.9, double: true }, needles: { t: 'ground_moss', rough: 0.95 },
+  bark: { t: 'bark', rough: 0.95, double: true }, leaves: { map: 'leaf_cards', alpha: true }, canopy: { t: 'ground_moss', rough: 0.9 },
   glowWitch: { glowFixed: [2.2, 0.75, 2.9] }, glowBrew: { glowFixed: [0.9, 2.8, 1.1] }, glowMush: { glowFixed: [0.7, 2.4, 2.9] },
 };
 const NOSHADOW = new Set(['glow', 'ivy', 'glowWitch', 'glowBrew', 'glowMush']);
-const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles']);
+const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles', 'leaves', 'canopy']);
+// the giants' leafy cores take the giants' leaf colour in every preset (not the orchard trees' blossom)
+const GRADE_ALIAS = { canopy: 'leaves' };
 
 // ---- textures: colour maps live in canvases so a colour preset can regrade them on the device ----
 // grading: keep a share `sat` of the texture's own colour variation, then scale it so its average
@@ -147,6 +151,12 @@ const VIEWS = {
   rtree: { p: [4, 15, 41], t: [RU.TREE.x + 2, 30, RU.TREE.z - 2], fov: 60, inside: true },
   rcrown: { p: [44, 40, 52], t: [0, 20, 0], fov: 42, inside: true },
   rtown: { p: [-58, 14, 30], t: [-20, 4, 58], fov: 56, inside: true },
+  // the Old Growth (giant trees)
+  fthree: { p: [-250, 150, 290], t: [0, 25, 0], fov: 38 }, fbird: { p: [0, 470, 60], t: [0, 0, 0], fov: 42 },
+  fpath: { p: [FO.pathX(203), FO.ground(FO.pathX(203), 203) + 2.6, 203], t: [FO.pathX(170), FO.ground(FO.pathX(170), 170) + 16, 170], fov: 60, inside: true },
+  felder: { p: [FO.ELDER.x + 22, FO.ground(FO.ELDER.x + 22, FO.ELDER.z + 24) + 1.9, FO.ELDER.z + 24], t: [FO.ELDER.x, 48, FO.ELDER.z], fov: 72, inside: true },
+  fclear: { p: [30, FO.ground(30, 68) + 14, 68], t: [FO.ELDER.x, 52, FO.ELDER.z], fov: 66, inside: true },
+  fsnag: { p: [FO.SNAG.x - 26, FO.ground(FO.SNAG.x - 26, FO.SNAG.z + 14) + 6, FO.SNAG.z + 14], t: [FO.SNAG.x, FO.ground(FO.SNAG.x, FO.SNAG.z) + 14, FO.SNAG.z], fov: 55, inside: true },
 };
 
 export function startViewer(el) {
@@ -193,12 +203,12 @@ export function startViewer(el) {
     const P = PRESETS[k]; if (!P) return; presetKey = k;
     paintSky(P); scene.fog.color.set(P.fog);
     hemi.color.set(P.hemi[0]); hemi.groundColor.set(P.hemi[1]); hemi.intensity = P.hemi[2];
-    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey((current === 'wilds' || current === 'ruins') && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
+    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey((current === 'wilds' || current === 'ruins' || current === 'forest') && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
     renderer.toneMappingExposure = P.exposure; mats.glow.color.setRGB(...P.glow);
     await Promise.all(Object.values(IMG).map((v) => v.ready));
     for (const [mk, m] of Object.entries(mats)) {
       if (!m.map || !m.map.userData.canvas) continue;
-      const g = P.grade ? P.grade[mk] : null; regrade(m.map, g);
+      const g = P.grade ? (P.grade[mk] ?? P.grade[GRADE_ALIAS[mk]]) : null; regrade(m.map, g);
       if (m.userData.tint) { if (g) m.color.setRGB(1, 1, 1); else m.color.setRGB(...m.userData.tint); }
       m.roughness = (P.rough && P.rough[mk]) ?? m.userData.baseRough;
     }
@@ -241,8 +251,9 @@ export function startViewer(el) {
         im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = mat !== 'glow';
         im.computeBoundingSphere(); grp.add(im);
         tris += g.attributes.position.count / 3 * list.length;
-        if (!NOCOLLIDE.has(mat)) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
+        if (!NOCOLLIDE.has(mat) && !B.collide) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
       }
+      if (B.collide) for (const m of mtx) { const c = B.collide.clone().applyMatrix4(m); c.userData.noClimb = true; geos.push(c); }   // giants: only their low collision shell
     }
     // one-off meshes (a wall built along the ground, the ground itself): drawn as they are
     for (const E of extras) for (const [mat, g] of Object.entries(E.meshes)) {
@@ -294,8 +305,46 @@ export function startViewer(el) {
     return { name: 'ruins_terraces_and_streets', meshes: { ground: grass, flag: merge([crown, ...paved]) } };
   })();
   const ruinsPlanList = RU.ruinsPlan(outerRun.towers.slice(1, -1));
+  // ---- the Old Growth: forest floor and the old flagstone path
+  const forestTerrain = (() => {
+    const g = new THREE.PlaneGeometry(FO.SIZE, FO.SIZE, FO.SIZE / 2, FO.SIZE / 2); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, FO.ground(p.getX(i), p.getZ(i)));
+    metreUV(g, 4); colourOf(g, 0.82); g.computeVertexNormals();
+    return { name: 'forest_floor', meshes: { ground: g }, noShadow: true };
+  })();
+  const forestPath = (() => { const P = FO.pathPoints(), pos = [], idx = [];
+    P.forEach((q, i) => { const n = P[Math.min(P.length - 1, i + 1)], m = P[Math.max(0, i - 1)], dx = n.x - m.x, dz = n.z - m.z, L = Math.hypot(dx, dz), nx = -dz / L * 1.6, nz = dx / L * 1.6;
+      for (const s of [1, -1]) { const x = q.x + nx * s, z = q.z + nz * s; pos.push(x, FO.ground(x, z) + 0.1, z); }
+      if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    if (g.attributes.normal.getY(0) < 0) { idx.reverse(); g.setIndex(idx); g.computeVertexNormals(); }
+    return { name: 'forest_path', meshes: { flag: colourOf(metreUV(g.toNonIndexed(), 3), 0.7) } }; })();
   const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()), wilds: buildScene('Wilds', wildsPlan(run.towers), [terrain, run]),
-    ruins: buildScene('Ruins', ruinsPlanList, [ruinsTerrain, outerRun, tier1Run, tier2Run, terraces]) };
+    ruins: buildScene('Ruins', ruinsPlanList, [ruinsTerrain, outerRun, tier1Run, tier2Run, terraces]),
+    forest: buildScene('Old Growth', FO.forestPlan(), [forestTerrain, forestPath]) };
+  // ---- near and far: every giant has a light far version. Giants within 160 m of the camera are drawn in
+  // full; the rest use their far version. Re-sorted whenever the camera has moved 4 m.
+  function setupLOD(S, NEAR = 160) {
+    const kinds = {}; for (const p of S.plan) if (built[p.piece + '_far']) (kinds[p.piece] || (kinds[p.piece] = [])).push(p);
+    const L = Object.entries(kinds).map(([pn, list]) => {
+      const mtx = list.map((p) => new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(p.s || 1, p.s || 1, p.s || 1)));
+      const nearMeshes = S.grp.children.filter((o) => o.isInstancedMesh && o.name.startsWith(pn + '__'));
+      const farMeshes = Object.entries(built[pn + '_far'].meshes).map(([mat, g]) => { const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${pn}_far__${mat}`; im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = true; S.grp.add(im); return im; });
+      for (const m of [...nearMeshes, ...farMeshes]) m.frustumCulled = false;
+      return { pn, list, mtx, nearMeshes, farMeshes };
+    });
+    let lastPos = null;
+    S.lod = (cam, force) => {
+      if (!force && lastPos && lastPos.distanceTo(cam) < 4) return; lastPos = cam.clone(); const st = { near: 0, far: 0, nearTris: 0, farTris: 0 };
+      for (const K of L) { let a = 0, b = 0;
+        K.list.forEach((p, i) => { const near = Math.hypot(p.x - cam.x, p.z - cam.z) < NEAR; for (const m of near ? K.nearMeshes : K.farMeshes) m.setMatrixAt(near ? a : b, K.mtx[i]); if (near) a++; else b++; });
+        for (const m of K.nearMeshes) { m.count = a; m.instanceMatrix.needsUpdate = true; } for (const m of K.farMeshes) { m.count = b; m.instanceMatrix.needsUpdate = true; }
+        st.near += a; st.far += b; st.nearTris += a * built[K.pn].tris; st.farTris += b * built[K.pn + '_far'].tris; }
+      S.lodState = st; if (!force) dirty = Math.max(dirty, 2);
+    };
+    S.lod(new THREE.Vector3(0, 0, 0), true);
+  }
+  setupLOD(SCENES.forest);
   const castle = SCENES.castle.grp;
   // a lane of flagstones from the gate to the back of the village
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 30).rotateX(-Math.PI / 2), road.material);
@@ -344,7 +393,7 @@ export function startViewer(el) {
   // near and far: the full lanterns (12,000+ triangles each) are drawn only when the camera is within 80 m of the tree;
   // from further away only their glow shows
   const treeMid = new THREE.Vector3(RU.TREE.x, RU.TREE.y + 30, RU.TREE.z);
-  const lanternLod = () => { if (current !== 'ruins') return; const near = camera.position.distanceTo(treeMid) < 80;
+  const lanternLod = () => { if (SCENES[current] && SCENES[current].lod) SCENES[current].lod(camera.position); if (current !== 'ruins') return; const near = camera.position.distanceTo(treeMid) < 80;
     for (const o of SCENES.ruins.grp.children) if (o.isInstancedMesh && o.name.startsWith('lantern_')) o.visible = near; };
   Promise.all(LANTERN_KINDS.map((k) => parseGLB(k.b64))).then((scenes) => {
     LANTERN_KINDS.forEach((K, ki) => {
@@ -381,10 +430,10 @@ export function startViewer(el) {
     return { tris: B.tris, size: s, snaps: B.snaps };
   }
   function setMode(m) {
-    if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; }
+    if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; walker.noClimb = SCENES[m].collider.noClimb; }
     for (const [k, S] of Object.entries(SCENES)) S.grp.visible = k === m;
     road.visible = yard.visible = m === 'castle' || m === 'village'; shelf.visible = m === 'shelf';
-    ground.position.y = m === 'wilds' || m === 'ruins' ? -0.06 : 0; placeKey(m === 'wilds' || m === 'ruins'); dirty = 3;
+    const big = m === 'wilds' || m === 'ruins' || m === 'forest'; ground.position.y = big ? -0.06 : 0; placeKey(big); dirty = 3;
   }
 
   const composer = new EffectComposer(renderer);
@@ -423,11 +472,12 @@ export function startViewer(el) {
   { const pts = wallPoints(), P = pts[3]; SPOTS.woods = [P.x + 4, groundAt(P.x + 4, P.z - 24), P.z - 24, face(P.x + 4, P.z - 24, P.x, P.z)]; }
   { const f = (x, y, z, tx, tz) => [x, y, z, face(x, z, tx, tz)];
     SPOTS.rgate = f(0, RU.ground(0, 96), 96, 0, 60); SPOTS.rtown = f(-52, 0, 30, -60, 6); SPOTS.rstair = f(0, 0, 56, 0, 40);
+    for (const [k, [x, z, tx, tz]] of Object.entries(FO.SPOTS)) SPOTS[k] = f(x, FO.ground(x, z), z, tx, tz);
     SPOTS.rterrace = f(-12, RU.TIER1.y, 29, 20, 26); SPOTS.rtree = f(24, RU.TIER1.y, -6, RU.TREE.x, RU.TREE.z); SPOTS.rcrown = f(0, RU.TIER2.y, 17, 0, 0); }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
     if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
-    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : 'three');
+    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : 'three');
     dirty = 3;
   }
   function frame() {
@@ -461,6 +511,11 @@ export function startViewer(el) {
     out.village = await glb(instGroup(SCENES.village, 'RuinKit_Village'));
     out.wilds = await glb(instGroup(SCENES.wilds, 'RuinKit_Wilds'));
     out.ruins = await glb(instGroup(SCENES.ruins, 'RuinKit_FallenCrown'));
+    // the forest as seen from the clearing: giants within 160 m in full, the rest as their far versions
+    SCENES.forest.lod(new THREE.Vector3(FO.CLEARING.x, 0, FO.CLEARING.z), true);
+    out.forest = await glb(instGroup(SCENES.forest, 'RuinKit_OldGrowth'));
+    out.forestLayout = { near_far_switch_m: 160, pieces: SCENES.forest.plan.map((p) => ({ piece: p.piece, far_version: built[p.piece + '_far'] ? p.piece + '_far' : null, x: +p.x.toFixed(2), y: +(p.y || 0).toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
+      path: FO.pathPoints().map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })) };
     out.ruinsLayout = { pieces: SCENES.ruins.plan.map((p) => ({ piece: p.piece, x: +p.x.toFixed(2), y: +(p.y || 0).toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
       lanterns: hangs.map((h, i) => ({ kind: ['n1-p3-faire-lantern', 'u1-p3-signal-lantern', 'u5-p3-foxfire-lantern'][i % 3], hang: [+h.x.toFixed(3), +(h.y - 0.04).toFixed(3), +h.z.toFixed(3)], rotY_deg: Math.round(i * 2.39 / D) % 360, light: i % 2 === 0 })) };
     out.wildsLayout = { pieces: SCENES.wilds.plan.map((p) => ({ piece: p.piece, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
@@ -473,7 +528,7 @@ export function startViewer(el) {
   const sceneStats = (k) => ({ tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used });
   const stats = { lanternTree, buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    RU, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
+    THREE, RU, FO, SCENES, mats, shelf, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
     get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); lanternLod(); composer.render(); },
   };
 }

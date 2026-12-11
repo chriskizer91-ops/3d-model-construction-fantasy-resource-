@@ -17,10 +17,11 @@ with sync_playwright() as p:
     pg.evaluate("async () => { for (const id of ['ui','ttl','numBtn']) document.getElementById(id).style.display='none'; await window.__tw.ready; }")
     tiles = []
     for k in keys:
-        pg.evaluate(f"async () => {{ const V = window.__tw; await V.applyPreset('{k}'); V.setWalk(false); V.setMode(SCENE); V.setView(SCENE === 'wilds' ? 'wwitch' : SCENE === 'ruins' ? 'rthree' : 'vthree'); V.render(); V.render(); }}".replace('SCENE', repr(SCENE)))
+        pg.evaluate(f"async () => {{ const V = window.__tw; await V.applyPreset('{k}'); V.setWalk(false); V.setMode(SCENE); V.setView(SCENE === 'wilds' ? 'wwitch' : SCENE === 'ruins' ? 'rthree' : SCENE === 'forest' ? 'fpath' : 'vthree'); V.render(); V.render(); }}".replace('SCENE', repr(SCENE)))
         pg.screenshot(path=f'/tmp/ps_{k}_a.png')
         pg.evaluate({'wilds': "() => { const V = window.__tw; V.setWalk(false); V.setView('wfarm'); V.render(); V.render(); }",
-                     'ruins': "() => { const V = window.__tw; V.setWalk(true, 'rgate'); V.walker.place(-3, V.RU.ground(-3, 104), 104, 0.05); V.walker.pitch = 0.18; V.render(); V.render(); }"}.get(SCENE,
+                     'ruins': "() => { const V = window.__tw; V.setWalk(true, 'rgate'); V.walker.place(-3, V.RU.ground(-3, 104), 104, 0.05); V.walker.pitch = 0.18; V.render(); V.render(); }",
+                     'forest': "() => { const V = window.__tw; V.setWalk(false); V.setView('fclear'); V.render(); V.render(); }"}.get(SCENE,
                     "() => { const V = window.__tw; V.setWalk(true, 'lane'); V.walker.place(-3, 0, -8, 0.45); V.walker.pitch = 0.06; V.render(); V.render(); }"))
         pg.screenshot(path=f'/tmp/ps_{k}_b.png')
         tiles.append(k)

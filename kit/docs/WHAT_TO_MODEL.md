@@ -27,6 +27,7 @@ A prop is never modeled until he names it. Kit pieces can be proposed and built,
 | Kit towers: round, corner, ruined; tower footing; gate block; keep (great hall) | `kit/` |
 | Kit huts: round hut, cottage, ruined cottage, farmstead, witch's hut | `kit/` |
 | Kit trees: oak, pine, dead tree; banner | `kit/` |
+| Giant trees (Dec 11): sequoia, redwood, twin-top redwood, domed oak, spreading oak, dead oak, snag with walk-in fire hollow, walk-in hollow stump, fallen giant; each with a far version. The Old Growth forest map | `kit/src/giants.js`, `kit/src/forest.js` |
 | Props: Signal, Foxfire and Faire lanterns (the Faire Lantern lights the farm cottage) | Fantasy Item repo, branch `claude/happy-brahmagupta-ro93nm` |
 | Props with pictures, not yet modeled: 24 (see Props, below) | Fantasy Item repo, `collections/altar-pieces-and-places/` |
 | Tents N1 to N4 and ruin buildings U1 to U5 (another conversation; the Fortune Tent is done) | Fantasy Item repo, branch `claude/ecstatic-gauss-9phwpg` |

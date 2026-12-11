@@ -9,7 +9,7 @@ export const D2R = Math.PI / 180;
 // metres covered by one copy of each texture (u, v)
 export const TILE = {
   stone: [6.0, 3.0], stoneIn: [6.0, 3.0], dressed: [3.0, 1.5], flag: [3.0, 3.0], rubble: [2.0, 2.0],
-  wood: [2.0, 2.0], beam: [2.0, 2.0], iron: [1.0, 1.0], ground: [4.0, 4.0], thatch: [2.0, 2.0], foliage: [3.0, 3.0], needles: [2.0, 2.0], glowWitch: [1, 1], glowBrew: [1, 1], glowMush: [1, 1], ivy: [1, 1], banner: [1, 1], gold: [1, 1], glow: [1, 1], enamel: [1, 1],
+  wood: [2.0, 2.0], beam: [2.0, 2.0], iron: [1.0, 1.0], ground: [4.0, 4.0], thatch: [2.0, 2.0], foliage: [3.0, 3.0], needles: [2.0, 2.0], bark: [2.5, 4.0], leaves: [1, 1], canopy: [3.0, 3.0], glowWitch: [1, 1], glowBrew: [1, 1], glowMush: [1, 1], ivy: [1, 1], banner: [1, 1], gold: [1, 1], glow: [1, 1], enamel: [1, 1],
 };
 
 // cheap per-vertex variation so no two walls look alike: tint drift, moss low down and on tops, damp at the foot

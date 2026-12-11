@@ -13,13 +13,15 @@ export function makeCollider(geos) {
   const pos = new Float32Array(n * 3 + 18); let k = 0;
   for (const g of parts) { pos.set(g.attributes.position.array, k); k += g.attributes.position.array.length; }
   const S = 80, y = -0.02; for (const v of [[-S, y, -S], [S, y, S], [S, y, -S], [-S, y, -S], [-S, y, S], [S, y, S]]) { pos[k++] = v[0]; pos[k++] = v[1]; pos[k++] = v[2]; }
+  // giant trees' trunks are marked: their flared feet are too steep to climb (other surfaces keep the plain step rule)
+  const noClimb = new Uint8Array(pos.length / 3); k = 0; for (const g0 of geos) { const c = g0.attributes.position.count; if (g0.userData && g0.userData.noClimb) noClimb.fill(1, k, k + c); k += c; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  return { bvh: new MeshBVH(g), tris: pos.length / 9 };
+  return { bvh: new MeshBVH(g), tris: pos.length / 9, noClimb };
 }
 
 export class Walker {
   constructor(camera, dom, collider) {
-    this.cam = camera; this.dom = dom; this.bvh = collider.bvh;
+    this.cam = camera; this.dom = dom; this.bvh = collider.bvh; this.noClimb = collider.noClimb;
     this.p = new THREE.Vector3(0, 0, 15); this.yaw = 0; this.pitch = 0.05; this.vy = 0;
     this.keys = {}; this.joy = { x: 0, y: 0 }; this.on = false;
     this.radius = G.radius; this.eye = G.eye; this.step = 0.5;
@@ -48,7 +50,7 @@ export class Walker {
     for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
       this._ray.origin.set(x + dx, y + this.step, z + dz); this._ray.direction.set(0, -1, 0);
       const hit = this.bvh.raycastFirst(this._ray, THREE.DoubleSide);
-      if (hit && hit.point.y > best) best = hit.point.y;
+      if (hit && hit.point.y > best) { best = hit.point.y; this._gn = hit.face ? Math.abs(hit.face.normal.y) : 1; this._nc = !!(hit.face && this.noClimb && this.noClimb[hit.face.a]); }
     }
     return best;
   }
@@ -97,7 +99,9 @@ export class Walker {
       let [nx, nz] = this.push(p.x + dx, p.y, p.z + dz);
       // a step up is fine, a wall is not; and the head must fit
       const g = this.groundAt(nx, p.y, nz);
-      if (g > p.y + this.step + 0.01 || this.headroom(nx, Math.max(g, p.y), nz) < G.person + 0.02) { nx = p.x; nz = p.z; }
+      // ...and a slope steeper than about 55° (a tree's flared foot, a boulder's side) can't be climbed
+      const steep = g > p.y + 0.04 && this._nc && this._gn < 0.57;
+      if (steep || g > p.y + this.step + 0.01 || this.headroom(nx, Math.max(g, p.y), nz) < G.person + 0.02) { nx = p.x; nz = p.z; }
       p.x = nx; p.z = nz;
     }
     const g = this.groundAt(p.x, p.y, p.z);

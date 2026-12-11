@@ -48,6 +48,51 @@ never shows a gap, and round piers fill each joint. Points marked `tower` leave 
 `tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
 directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
+## Giant trees and the Old Growth (forest map)
+
+Giants are kit pieces built in code (`src/giants.js`), every one taller than the great hall (17.9 m). Each has a
+**near version** (full detail) and a **far version** (`_far`, about a tenth of the triangles) for use beyond 160 m,
+grown from the same skeleton so nothing changes shape when they swap. Each also carries a light collision shell
+(trunk, roots and hollow walls below about 10 m); its flared foot can't be climbed.
+
+| Piece | What it is | Size | Triangles near / far |
+|---|---|---|---|
+| `giant_sequoia` | Massive cinnamon trunk bare for half its height, rounded crown of heavy limbs (the Elder is this at 1.35 times: 111 m) | 82 m tall, trunk 8.6 m across above the flare | 15,868 / 1,652 |
+| `giant_redwood` | Tall fluted trunk, narrow crown of drooping branches and flat needle sprays, broken stubs below | 74 m | 19,920 / 2,692 |
+| `giant_redwood_twin` | Redwood whose top split into two leaders | 62 m | 19,766 / 2,944 |
+| `giant_oak` | Domed broadleaf giant, buttress roots, five great limbs | 45 m tall, 42 m across | 41,621 / 8,795 |
+| `giant_oak_wide` | Vast ancient spreading oak, limbs out near level from a low fork | 50 m tall, 75 m across | 43,504 / 9,741 |
+| `giant_dead_oak` | Bleached, gnarled, limbs snapped, leader broken off | 45 m | 8,754 / 1,262 |
+| `giant_snag` | Dead redwood with a split top and a **walk-in fire hollow** (doorway 1.6 × 2.9 m, room 4.6 m across) | 48 m | 3,830 / 666 |
+| `giant_stump` | **Walk-in hollow stump**, open to the sky (doorway 1.5 × 2.5 m, inside 6.3 m across) | 8 m tall, 12 m across | 3,358 / 328 |
+| `giant_fallen` | Fallen giant lying along x with its root plate torn up at the −x end | 46 m long, 4.4 m thick, roots 11 m high | 3,760 / 376 |
+
+New shared textures (`textures_master/` 1024 px, game pack 512 px): **bark** (deep furrows between corky ridges,
+lichen; each kind tints it: redwood red-brown, sequoia cinnamon, oak grey-brown, dead wood bleached) and **leaf cards**
+(two broadleaf sprays, two flat needle fronds). New materials `bark`, `leaves`, `canopy` have a grade in every preset.
+
+**The Old Growth** (`src/forest.js`, the viewer now opens on it): 420 m of forest floor, an old flagstone path from
+the south winding to a clearing where the Elder stands beside the hollow stump. 104 giants (32 redwoods, 23 twin-tops,
+2 sequoias, 7 domed oaks, 3 spreading oaks, 9 dead oaks, 22 snags, 5 fallen, the stump) and 300 ordinary trees
+growing under them as saplings, plus a ruined cottage by the path.
+
+| Measured (viewer, 1280 × 800, per frame, shadows included) | Draws | Triangles drawn | Giants near / far |
+|---|---|---|---|
+| ¾ view | 90 | 0.93 million | 2 / 102 |
+| On the path | 112 | 1.47 million | 24 / 80 |
+| By the snag | 109 | 1.80 million | 37 / 67 |
+| Clearing | 109 | 2.05 million | 47 / 57 |
+
+If every giant were drawn in full they would be 1.73 million triangles on their own; from the ¾ view the near/far
+switch draws them with 0.31 million. Game file `models/RuinKit_OldGrowth_demo.glb` (9.3 MB, textures included) is the
+forest as seen from the clearing; `models/old_growth_layout.json` lists every piece with its far version for a game
+to switch itself.
+
+Walk test (`tools/walktest_forest.py`): feet stay within 0.12 m of the path over 76 m of it; in through the snag's
+doorway to the middle of its hollow and out; in through the stump's doorway and out; walking at either from the
+back is stopped by the wall (5.0 m and 7.8 m from the centre). The walker can't climb the giants' flared feet; every
+other walk test gives the same numbers as before.
+
 ## The Fallen Crown (demo map)
 
 A ruined hill-city made only from kit pieces, his three lanterns and `wallRun`; the viewer opens on it.
@@ -119,6 +164,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
+| `models/RuinKit_OldGrowth_demo.glb` | The Old Growth forest seen from its clearing (giants near it in full, far ones light): **9.3 MB**. Every piece and the path in `models/old_growth_layout.json` |
 | `models/RuinKit_FallenCrown_demo.glb` | The Fallen Crown: the ruined hill-city with three wall rings, 48 houses, the Lantern Tree, 230 trees: **6.4 MB**. Layout and lantern points in `models/fallen_crown_layout.json` |
 | `models/RuinKit_Village_demo.glb` | The walled village: gatehouse, 136 m of long wall, four corner towers, 12 huts: **3.0 MB** |
 | `textures_master/` | **High-detail originals**: every texture at full 1024 px as lossless PNG, with 16-bit height maps, plus the full banner from your picture |
@@ -138,6 +184,8 @@ python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk
 python3 tools/walktest_wilds.py    # walk test: farm cottage, witch's hut steps, hill tower stair, wall walk over the hills
 python3 tools/walktest_ruins.py    # walk test: the Fallen Crown, road to gate, both terrace stairs, into the great hall
+python3 tools/walktest_forest.py   # walk test: the Old Growth path, into the snag and the stump, walls from behind
+python3 tools/make_giant_textures.py  # bark and leaf-card textures for the giants
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

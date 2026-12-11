@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.route('http://tower.local/**', serve)
     pg.goto('http://tower.local/index.html')
     pg.wait_for_function('window.__twReady === true || window.__twError', timeout=300000)
-    pg.evaluate("() => { for (const id of ['ui','ttl']) document.getElementById(id).style.display='none'; window.__tw.setWalk(true, 'road'); }")
+    pg.evaluate("() => { for (const id of ['ui','ttl']) document.getElementById(id).style.display='none'; window.__tw.setMode('castle'); window.__tw.setWalk(true, 'road'); }")
     log = pg.evaluate("""() => {
       const V = window.__tw, W = V.walker, out = [];
       const snap = (tag) => out.push({ tag, x: +W.p.x.toFixed(2), y: +W.p.y.toFixed(2), z: +W.p.z.toFixed(2) });
