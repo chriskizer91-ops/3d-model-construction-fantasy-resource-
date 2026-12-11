@@ -19,6 +19,12 @@ import * as RU from './ruins.js';
 import * as FO from './forest.js';
 import * as BW from './blightwood.js';
 import * as CO from './colossus.js';
+// the altars laid out to be seen and walked: the two town altars in front, the two forest altars behind
+const ALT = { SIZE: 440, great: { x: -70, z: 60 }, dome: { x: 70, z: 60 }, grove: { x: -78, z: -40 }, blight: { x: 78, z: -40 } };
+ALT.plan = [{ piece: 'altar_great', x: ALT.great.x, z: ALT.great.z, r: 0 }, { piece: 'altar_dome', x: ALT.dome.x, z: ALT.dome.z, r: 0 },
+  { piece: 'altar_grove', x: ALT.grove.x, z: ALT.grove.z, r: 0 }, { piece: 'altar_blight', x: ALT.blight.x, z: ALT.blight.z, r: 0 },
+  { piece: 'giant_redwood', x: -150, z: -20, r: 1 }, { piece: 'giant_dead_oak', x: -20, z: -112, r: 2 }, { piece: 'giant_sequoia', x: -150, z: -120, r: 0.4 },
+  { piece: 'blight_giant', x: 150, z: -15, r: 1.3 }, { piece: 'giant_mushroom', x: 22, z: -100, r: 0.2 }, { piece: 'blight_crystals', x: 145, z: -115, r: 2.1 }];
 
 // material key → texture files in the pack
 const MAT = {
@@ -34,10 +40,10 @@ const MAT = {
   glowBlight: { glowFixed: [1.6, 0.16, 1.4] }, gills: { glowFixed: [0.95, 0.32, 1.9], vc: true },
   crystal: { color: 0xc060e0, rough: 0.18, metal: 0.15, emissive: [0.55, 0.05, 0.6] },
   shroomCap: { color: 0x8a3aa8, rough: 0.55, double: true }, vine: { color: 0x3e2c4a, rough: 0.8 }, flesh: { color: 0xe4d4ee, rough: 0.8, double: true },
-  glowWitch: { glowFixed: [2.2, 0.75, 2.9] }, glowBrew: { glowFixed: [0.9, 2.8, 1.1] }, glowMush: { glowFixed: [0.7, 2.4, 2.9] },
+  glowWitch: { glowFixed: [2.2, 0.75, 2.9] }, glowBrew: { glowFixed: [0.9, 2.8, 1.1] }, glowMush: { glowFixed: [0.7, 2.4, 2.9] }, rune: { glowFixed: [0.13, 0.42, 0.55] }, runeWitch: { glowFixed: [0.5, 0.14, 0.62] },
 };
-const NOSHADOW = new Set(['glow', 'ivy', 'glowWitch', 'glowBrew', 'glowMush', 'glowBlight', 'gills']);
-const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles', 'leaves', 'canopy', 'blossom', 'blossomCore', 'glowBlight', 'gills', 'shroomCap', 'vine']);
+const NOSHADOW = new Set(['rune', 'runeWitch', 'glow', 'ivy', 'glowWitch', 'glowBrew', 'glowMush', 'glowBlight', 'gills']);
+const NOCOLLIDE = new Set(['rune', 'runeWitch', 'glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles', 'leaves', 'canopy', 'blossom', 'blossomCore', 'glowBlight', 'gills', 'shroomCap', 'vine']);
 // the giants' leafy cores take the giants' leaf colour in every preset (not the orchard trees' blossom)
 const GRADE_ALIAS = { canopy: 'leaves' };
 
@@ -171,6 +177,12 @@ const VIEWS = {
   cfoot: { p: [CO.pathX(62) + 4, CO.ground(CO.pathX(62), 62) + 2, 62], t: [CO.HEART.x, 70, CO.HEART.z], fov: 78, inside: true },
   cside: { p: [260, 60, 60], t: [CO.HEART.x, 95, CO.HEART.z], fov: 50, inside: true },
   cvines: { p: [-70, 34, 100], t: [CO.HEART.x, 66, CO.HEART.z], fov: 62, inside: true },
+  athree: { p: [-150, 78, 178], t: [0, 8, 0], fov: 42 }, abird: { p: [0, 430, 40], t: [0, 0, 0], fov: 44 },
+  agreat: { p: [ALT.great.x + 10, 6, ALT.great.z + 50], t: [ALT.great.x, 22, ALT.great.z - 2], fov: 60, inside: true },
+  adome: { p: [ALT.dome.x - 8, 5, ALT.dome.z + 36], t: [ALT.dome.x, 15, ALT.dome.z], fov: 62, inside: true },
+  ainside: { p: [ALT.dome.x + 2, 2.8, ALT.dome.z + 9], t: [ALT.dome.x, 22, ALT.dome.z - 6], fov: 78, inside: true },
+  agrove: { p: [ALT.grove.x + 20, 6, ALT.grove.z + 36], t: [ALT.grove.x, 14, ALT.grove.z - 10], fov: 62, inside: true },
+  ablight: { p: [ALT.blight.x - 20, 6, ALT.blight.z + 36], t: [ALT.blight.x, 14, ALT.blight.z - 10], fov: 62, inside: true },
   bthree: { p: [-240, 140, 280], t: [0, 20, -10], fov: 38 }, bbird: { p: [0, 470, 60], t: [0, 0, 0], fov: 42 },
   bpath: { p: [BW.pathX(203), BW.ground(BW.pathX(203), 203) + 2.6, 203], t: [BW.pathX(165), BW.ground(BW.pathX(165), 165) + 16, 165], fov: 60, inside: true },
   bdeep: { p: [BW.pathX(70) + 3, BW.ground(BW.pathX(70), 70) + 3, 70], t: [BW.HEART.x, 26, BW.HEART.z], fov: 64, inside: true },
@@ -223,7 +235,7 @@ export function startViewer(el) {
     const P = PRESETS[k]; if (!P) return; presetKey = k;
     paintSky(P); scene.fog.color.set(P.fog);
     hemi.color.set(P.hemi[0]); hemi.groundColor.set(P.hemi[1]); hemi.intensity = P.hemi[2];
-    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey((current === 'wilds' || current === 'ruins' || current === 'forest' || current === 'blight' || current === 'colossus') && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
+    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey((current === 'wilds' || current === 'ruins' || current === 'forest' || current === 'blight' || current === 'colossus' || current === 'altars') && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
     renderer.toneMappingExposure = P.exposure; mats.glow.color.setRGB(...P.glow);
     await Promise.all(Object.values(IMG).map((v) => v.ready));
     for (const [mk, m] of Object.entries(mats)) {
@@ -273,7 +285,7 @@ export function startViewer(el) {
         tris += g.attributes.position.count / 3 * list.length;
         if (!NOCOLLIDE.has(mat) && !B.collide) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
       }
-      if (B.collide) for (const m of mtx) { const c = B.collide.clone().applyMatrix4(m); c.userData.noClimb = true; geos.push(c); }   // giants: only their low collision shell
+      if (B.collide) for (const m of mtx) { const c = B.collide.clone().applyMatrix4(m); c.userData.noClimb = !B.climbable; geos.push(c); }   // giants: only their low collision shell
     }
     // one-off meshes (a wall built along the ground, the ground itself): drawn as they are
     for (const E of extras) for (const [mat, g] of Object.entries(E.meshes)) {
@@ -372,7 +384,13 @@ export function startViewer(el) {
     ruins: buildScene('Ruins', ruinsPlanList, [ruinsTerrain, outerRun, tier1Run, tier2Run, terraces]),
     forest: buildScene('Old Growth', FO.forestPlan(), [forestTerrain, forestPath]),
     blight: buildScene('Corrupted Old Growth', BW.blightPlan(), corruptLand(BW, 'blight')),
-    colossus: buildScene('The Colossus', CO.blightPlan(), corruptLand(CO, 'colossus')) };
+    colossus: buildScene('The Colossus', CO.blightPlan(), corruptLand(CO, 'colossus')),
+    altars: buildScene('The Altars', ALT.plan, [(() => {   // a flat meadow to stand them on, darkened round the corrupted one
+      const g = new THREE.PlaneGeometry(ALT.SIZE, ALT.SIZE, ALT.SIZE / 4, ALT.SIZE / 4); g.rotateX(-Math.PI / 2); metreUV(g, 4); colourOf(g, 0.82);
+      const p = g.attributes.position, c = g.attributes.color;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - ALT.blight.x, p.getZ(i) - ALT.blight.z), t = Math.max(0, Math.min(1, (70 - d) / 40));
+        c.setXYZ(i, c.getX(i) * (1 - 0.72 * t), c.getY(i) * (1 - 0.86 * t), c.getZ(i) * (1 - 0.6 * t)); }
+      g.computeVertexNormals(); return { name: 'altar_meadow', meshes: { ground: g }, noShadow: true }; })()]) };
   // drifting motes of light over the corruption, thickest near the heart (one draw for all of them)
   const addMotes = (S, M, n) => { const r = (() => { let a = 5; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })(), pos = [], col = [], cols = [[2.4, 0.35, 2.1], [1.6, 0.5, 2.6], [0.6, 2.0, 2.6]];
     for (let k = 0; k < n; k++) { const x = (r() * 2 - 1) * (M.HALF - 5), z = (r() * 2 - 1) * (M.HALF - 5); if (r() > M.corruption(x, z) * 0.95 + 0.05) continue;
@@ -405,7 +423,7 @@ export function startViewer(el) {
     };
     S.lod(new THREE.Vector3(0, 0, 0), true);
   }
-  setupLOD(SCENES.forest); setupLOD(SCENES.blight, 120); setupLOD(SCENES.colossus, 260);   // the Colossus's crown is 260 m across: keep it whole from anywhere in its valley   // the corrupted giants are heavier (their blossom), so they swap sooner
+  setupLOD(SCENES.forest); setupLOD(SCENES.blight, 120); setupLOD(SCENES.colossus, 260); setupLOD(SCENES.altars, 170);   // the Colossus's crown is 260 m across: keep it whole from anywhere in its valley   // the corrupted giants are heavier (their blossom), so they swap sooner
   const castle = SCENES.castle.grp;
   // a lane of flagstones from the gate to the back of the village
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 30).rotateX(-Math.PI / 2), road.material);
@@ -494,7 +512,7 @@ export function startViewer(el) {
     if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; walker.noClimb = SCENES[m].collider.noClimb; }
     for (const [k, S] of Object.entries(SCENES)) S.grp.visible = k === m;
     road.visible = yard.visible = m === 'castle' || m === 'village'; shelf.visible = m === 'shelf';
-    const big = m === 'wilds' || m === 'ruins' || m === 'forest' || m === 'blight' || m === 'colossus'; ground.position.y = big ? -0.06 : 0; placeKey(big); dirty = 3;
+    const big = m === 'wilds' || m === 'ruins' || m === 'forest' || m === 'blight' || m === 'colossus' || m === 'altars'; ground.position.y = big ? -0.06 : 0; placeKey(big); dirty = 3;
   }
 
   const composer = new EffectComposer(renderer);
@@ -536,17 +554,20 @@ export function startViewer(el) {
     for (const [k, [x, z, tx, tz]] of Object.entries(FO.SPOTS)) SPOTS[k] = f(x, FO.ground(x, z), z, tx, tz);
     for (const [k, [x, z, tx, tz]] of Object.entries(BW.SPOTS)) SPOTS[k] = f(x, BW.ground(x, z), z, tx, tz);
     for (const [k, [x, z, tx, tz]] of Object.entries(CO.SPOTS)) SPOTS[k] = f(x, CO.ground(x, z), z, tx, tz);
+    for (const k of ['great', 'dome', 'grove', 'blight']) { const A = ALT[k]; SPOTS['a' + k] = f(A.x, 0, A.z + 28, A.x, A.z); }
     SPOTS.rterrace = f(-12, RU.TIER1.y, 29, 20, 26); SPOTS.rtree = f(24, RU.TIER1.y, -6, RU.TREE.x, RU.TREE.z); SPOTS.rcrown = f(0, RU.TIER2.y, 17, 0, 0); }
   function stairSpot(spot) {   // the Colossus stair vine: its foot, and its top landing looking out over the valley
-    if (spot !== 'cstair' && spot !== 'ctop') return null;
+    if (spot !== 'cstair' && spot !== 'ctop' && spot !== 'ccrown') return null;
     const C = SCENES.colossus.plan[0], S = built.blight_colossus.stair.map(([x, y, z]) => [x + C.x, y + C.y, z + C.z]);
     if (spot === 'cstair') { const a = S[0], b = S[8]; return [a[0] + (a[0] - b[0]) * 0.4, a[1] - 0.25, a[2] + (a[2] - b[2]) * 0.4, face(a[0], a[2], b[0], b[2])]; }
-    const t = S[S.length - 1], u = S[S.length - 6]; return [t[0], t[1] + 0.05, t[2], face(t[0], t[2], 2 * t[0] - u[0] + (t[0] - C.x) * 0.6, 2 * t[2] - u[2] + (t[2] - C.z) * 0.6)];
+    const Cr = built.blight_colossus.crown, cx = Cr.x + C.x, cz = Cr.z + C.z, cy = Cr.y + C.y, t = S[S.length - 1];
+    if (spot === 'ctop') return [t[0], t[1] + 0.05, t[2], face(t[0], t[2], cx, cz)];   // arriving: facing the crown altar
+    const px = cx + Cr.out[0] * 4.6, pz = cz + Cr.out[1] * 4.6; return [px, cy + 0.05, pz, face(px, pz, px + Cr.out[0], pz + Cr.out[1])];   // before the altar, looking out over the valley
   }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
     if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = stairSpot(spot) || SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
-    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : current === 'blight' ? 'bthree' : current === 'colossus' ? 'cthree' : 'three');
+    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : current === 'blight' ? 'bthree' : current === 'colossus' ? 'cthree' : current === 'altars' ? 'athree' : 'three');
     dirty = 3;
   }
   function frame() {
@@ -586,6 +607,10 @@ export function startViewer(el) {
     SCENES.blight.lod(new THREE.Vector3(BW.HEART.x, 0, BW.HEART.z), true);
     out.blight = await glb(instGroup(SCENES.blight, 'RuinKit_CorruptedOldGrowth'));
     SCENES.colossus.lod(new THREE.Vector3(CO.HEART.x, 0, CO.HEART.z + 120), true);
+    SCENES.altars.lod(new THREE.Vector3(0, 0, 0), true);
+    out.altars = await glb(instGroup(SCENES.altars, 'RuinKit_Altars'));
+    out.altarsLayout = { near_far_switch_m: 170, altars: { great: ALT.great, dome: ALT.dome, grove: ALT.grove, blight: ALT.blight }, pieces: SCENES.altars.plan.map((p) => ({ piece: p.piece, far_version: built[p.piece + '_far'] ? p.piece + '_far' : null, x: p.x, y: p.y || 0, z: p.z, turn_rad: p.r })),
+      crown_altar_on_the_colossus: built.blight_colossus.crown };
     out.colossus = await glb(instGroup(SCENES.colossus, 'RuinKit_Colossus'));
     out.colossusLayout = { near_far_switch_m: 260, colossus: CO.HEART, pieces: SCENES.colossus.plan.map((p) => ({ piece: p.piece, far_version: built[p.piece + '_far'] ? p.piece + '_far' : null, x: +p.x.toFixed(2), y: +(p.y || 0).toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
       path: CO.pathPoints().map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })), ground_veins: CO.groundVeins().map((V) => V.map((q) => [+q.x.toFixed(1), +q.z.toFixed(1), +q.w.toFixed(2)])) };
@@ -605,7 +630,7 @@ export function startViewer(el) {
   const sceneStats = (k) => ({ tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used });
   const stats = { lanternTree, buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    THREE, RU, FO, BW, CO, SCENES, mats, shelf, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
+    THREE, RU, FO, BW, CO, ALT, SCENES, mats, shelf, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
     get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); lanternLod(); composer.render(); },
   };
 }

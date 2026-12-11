@@ -26,6 +26,10 @@ with sync_playwright() as p:
         if (i > 0 && S[i - 1][1] < C.y + 44 && S[i][1] >= C.y + 44) snap('reached the crystal plateau (44 m)'); }
       snap('top of the stair', S[S.length - 1][0], S[S.length - 1][2]);
       out.push({ tag: 'every step: feet vs the step top (m), steps not reached', worst: +worst.toFixed(2), missed, steps: n });
+      const Cr = V.built.blight_colossus.crown, cx = Cr.x + C.x, cz = Cr.z + C.z, fx = cx + Cr.out[0] * 4.6, fz = cz + Cr.out[1] * 4.6;
+      to(fx, fz, 30); snap('onto the crown altar floor, before the altar', fx, fz);
+      to(cx, cz, 10); out.push({ tag: 'walking into the crown altar: stopped this far from its middle (m)', d: +Math.hypot(W.p.x - cx, W.p.z - cz).toFixed(2) });
+      to(cx + Cr.out[0] * 14, cz + Cr.out[1] * 14, 10); out.push({ tag: 'walking off the open edge: stopped this far from the middle (floor is 8.5 m to its corners)', d: +Math.hypot(W.p.x - cx, W.p.z - cz).toFixed(2), y: +(W.p.y - C.y).toFixed(2) });
       return out; }""")
     for l in log: print(json.dumps(l))
     def shot(name, js):

@@ -35,7 +35,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="note"></div>
 </div>`);
 
-const NICE = { giant_oak: 'Giant oak', giant_oak_wide: 'Giant oak (wide)', giant_redwood: 'Giant redwood', giant_redwood_twin: 'Giant redwood (twin top)', giant_sequoia: 'Giant sequoia', blight_giant: 'Corrupted blossom giant', blight_weeping: 'Corrupted weeping giant', blight_heart: 'The Heart (corrupted)', blight_snag: 'Corrupted dead giant', giant_mushroom: 'Giant mushroom', giant_mushroom_cluster: 'Giant mushroom cluster', blight_crystals: 'Corruption crystals', blight_colossus: 'The Colossus', giant_dead_oak: 'Giant dead oak', giant_snag: 'Giant snag (walk-in hollow)', giant_stump: 'Hollow stump (walk-in)', giant_fallen: 'Fallen giant', hut_farm: 'Farmstead', hut_witch: "Witch's hut", tree_oak: 'Oak', tree_pine: 'Pine', tree_dead: 'Dead tree', wall_slope_16m_up2m: 'Slope wall +2 m', wall_slope_16m_up4m: 'Slope wall +4 m', wall_joint_pier: 'Wall joint', tower_footing: 'Tower footing', wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
+const NICE = { altar_great: 'Great altar (town)', altar_dome: 'Domed altar (town)', altar_grove: 'Grove altar (swallowed by an oak)', altar_blight: 'Corrupted altar', giant_oak: 'Giant oak', giant_oak_wide: 'Giant oak (wide)', giant_redwood: 'Giant redwood', giant_redwood_twin: 'Giant redwood (twin top)', giant_sequoia: 'Giant sequoia', blight_giant: 'Corrupted blossom giant', blight_weeping: 'Corrupted weeping giant', blight_heart: 'The Heart (corrupted)', blight_snag: 'Corrupted dead giant', giant_mushroom: 'Giant mushroom', giant_mushroom_cluster: 'Giant mushroom cluster', blight_crystals: 'Corruption crystals', blight_colossus: 'The Colossus', giant_dead_oak: 'Giant dead oak', giant_snag: 'Giant snag (walk-in hollow)', giant_stump: 'Hollow stump (walk-in)', giant_fallen: 'Fallen giant', hut_farm: 'Farmstead', hut_witch: "Witch's hut", tree_oak: 'Oak', tree_pine: 'Pine', tree_dead: 'Dead tree', wall_slope_16m_up2m: 'Slope wall +2 m', wall_slope_16m_up4m: 'Slope wall +4 m', wall_joint_pier: 'Wall joint', tower_footing: 'Tower footing', wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
   hut_round: 'Round hut', hut_long: 'Cottage', hut_ruin: 'Ruined cottage', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
   tower_ruin: 'Ruined tower', gate_block: 'Gate block', keep_great_hall: 'Keep (great hall)', prop_banner: 'Banner' };
 
@@ -70,6 +70,12 @@ setTimeout(() => {
       chips(sub, [['wthree', '¾'], ['wwall', 'Hill wall'], ['wfarm', 'Farmstead'], ['wwitch', "Witch's hut"]], (k) => V.setView(k));
       V.setView('wthree');
       note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
+    }
+    function altars() {
+      V.setWalk(false); V.setMode('altars'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['athree', '¾'], ['agreat', 'Great altar'], ['adome', 'Domed altar'], ['ainside', 'Under the dome'], ['agrove', 'Grove altar'], ['ablight', 'Corrupted altar'], ['abird', 'From above']], (k) => V.setView(k));
+      V.setView('athree');
+      note.textContent = 'The altars, grown to the size of this world: a great altar and a domed altar for the two towns, and two old ones the giant trees have swallowed.';
     }
     function colossus() {
       V.setWalk(false); V.setMode('colossus'); walkUI(false); panel.style.display = 'none';
@@ -115,7 +121,9 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
-      if (V.current === 'colossus') { chips(sub, [['cpath', 'The path in'], ['cfoot', 'At the crystal'], ['cstair', 'Stair vine'], ['ctop', 'Top of the stair']], (k) => V.setWalk(true, k)); V.setWalk(true, 'cpath');
+      if (V.current === 'altars') { chips(sub, [['agreat', 'Great altar'], ['adome', 'Domed altar'], ['agrove', 'Grove altar'], ['ablight', 'Corrupted altar']], (k) => V.setWalk(true, k)); V.setWalk(true, 'agreat');
+        note.textContent = 'You are 2 m tall. Climb the steps onto the star floor of each altar.'; return; }
+      if (V.current === 'colossus') { chips(sub, [['cpath', 'The path in'], ['cfoot', 'At the crystal'], ['cstair', 'Stair vine'], ['ctop', 'Top of the stair'], ['ccrown', 'Crown altar']], (k) => V.setWalk(true, k)); V.setWalk(true, 'cpath');
         note.textContent = 'You are 2 m tall. Walk the path to the foot of the crystal mountain.'; return; }
       if (V.current === 'blight') { chips(sub, [['bpath', 'The path in'], ['bturn', 'Where it turns'], ['bdeep', 'The deep'], ['bheart', 'Before the Heart']], (k) => V.setWalk(true, k)); V.setWalk(true, 'bpath');
         note.textContent = 'You are 2 m tall. Follow the old path in; the corruption deepens as you go.'; return; }
@@ -138,13 +146,13 @@ setTimeout(() => {
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['altars', 'Altars'], ['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
+      ({ altars, colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
-    colossus();
+    altars();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });

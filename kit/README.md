@@ -48,6 +48,57 @@ never shows a gap, and round piers fill each joint. Points marked `tower` leave 
 `tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
 directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
+## The altars (Eleven Altars' altars, grown to the size of this world)
+
+`src/altars.js` and `src/altarbits.js`. Same family as the altars in Eleven Altars, bigger. Their shared bones come from
+Chris's art (copies in `references/Altars-from-Eleven-Altars/`: the wayside star stone and the observatory's great
+star floor):
+
+- a ten-sided stone dais you can walk up from any side (0.25 m steps)
+- a darker ten-pointed star set into its floor, edged in gold, with a gold rim and faint blue rings
+- a central altar with a gold band, a moon phase on each of its ten faces, and a small gold star on top
+- a scrying basin of glowing water, candles, and iron lamps
+
+| Piece | What it is | Size | Triangles near / far |
+|---|---|---|---|
+| `altar_great` | A town's great altar. Two pillars 26 m tall, banded with moons, joined by a pointed arch with a gold star medallion at its peak, 49 m up. Red and gold threads with bells strung between the pillars, ten lamps, about 80 candles. | dais 39 m across | 27,496 / 6,408 |
+| `altar_dome` | The other town's altar, after "the greatest". Ten ribs in five stone colours rise from the star floor to an open crown ring 31 m up, which has ten gold spikes. A ring beam banded with moons runs round at 16 m, gold stars run up the ribs' inner faces, and a great lantern hangs on chains over the altar. | dais 41 m across, 35 m tall | 34,447 / 11,133 |
+| `altar_grove` | An old great altar swallowed by a giant oak (1.25 times the giant oak's size, 63 m tall). Its trunk grows through the back of the dais and eleven roots run over the steps and across the star floor. One pillar is broken high, one low, and its drums lie fallen. There is rubble, ivy, and old candle stubs, a few still lit. | dais 28 m across | 58,313 / 14,622 |
+| `altar_blight` | The same old altar where the corruption is deepest. A corrupted weeping giant grows through it with magenta veins along its roots. Crystal breaks up through the floor and steps, glowing cracks run out from the crystal and along the star, blossom lies on the floor, there are glowing mushrooms, and every candle burns purple. | dais 28 m across | 75,975 / 17,712 |
+
+**The crown altar on the Colossus** (built into `blight_colossus`) replaces the plain landing at the top of the stair
+vine. It's a ten-sided floor of dark wood 17 m across, grown out of the trunk where the great limbs part, 80 m up:
+
+- a star of magenta light set into a dark floor
+- the altar block of dark wood with a crystal slab, under a double-pointed crystal heart that floats 3.6 m above it, held by five glowing tendrils
+- purple-flamed candles
+- crystal standing round the open edge and hanging beneath it like corbels, with four great roots of the trunk holding it up
+- a vine rail along the open edge
+
+The Colossus is now 131,516 triangles near and 37,116 far.
+
+**The Altars scene** (mode *Altars*, which the viewer now opens on): the four altars on a meadow, the town altars in
+front and the forest altars behind, with a few giants round them. The ground darkens round the corrupted one.
+Views: great altar, domed altar, under the dome, grove altar, corrupted altar.
+
+Game files: `models/pieces/altar_great.glb` 2.1 MB (far 0.4 MB), `altar_dome.glb` 2.7 MB (far 0.8 MB),
+`altar_grove.glb` 2.3 MB (far 0.7 MB), `altar_blight.glb` 3.4 MB (far 0.9 MB); the scene `models/RuinKit_Altars_demo.glb`
+18.5 MB. Drawing the Altars scene (1280 × 800, per frame, shadows included) costs 128–135 draws and 0.19–0.53 million
+triangles; standing on the crown altar on the Colossus costs 106 draws and 2.88 million.
+
+Walk test (`tools/walktest_altars.py`; a 2 m person walks in from 28 m in front of each altar):
+
+| Altar | Heights walked up (m) | Stopped by the central altar at (m from its middle) | Walked round to its side |
+|---|---|---|---|
+| Great | 0 → 0.25 → 0.5 → 0.75 → 1.02 (floor) | 3.31 | yes, floor 1.02 m |
+| Domed | 0 → 0.25 → 0.5 → 0.75 → 1.02 (floor) | 3.05 | yes, floor 1.02 m |
+| Grove | 0 → 0.25 → 0.5 → 0.77 (floor), over a root at 1.36 | 2.68 | yes |
+| Corrupted | 0 → 0.25 → 0.5 → 0.77 (floor) | 2.68 | yes |
+
+The Colossus climb test now goes on from the top of the stair onto the crown altar's floor (80.0 m above the valley
+floor). Walking at the altar stops you 2.7 m from its middle, and walking at the open edge stops you at 7.7 m, at the
+rail (the floor reaches 8.5 m to its corners). All 320 steps were walked with feet exactly on each step.
+
 ## The Colossus (one tree on a crystal mountain)
 
 `blight_colossus` (in `src/blight.js`): one corrupted giant about two and a half times the Heart, standing on a mountain
@@ -74,7 +125,7 @@ versions beyond 260 m here, so the Colossus is drawn whole from anywhere in its 
 | Walking, at the foot of the stair vine | 111 | 2.66 million |
 | Walking, on the top landing (80 m up) | 100 | 2.97 million |
 
-Game files (with the vines): `models/pieces/blight_colossus.glb` 4.4 MB (far version 1.5 MB); the valley `models/RuinKit_Colossus_demo.glb` 17.4 MB.
+Game files (with the vines and the crown altar): `models/pieces/blight_colossus.glb` 5.2 MB (far version 1.6 MB); the valley `models/RuinKit_Colossus_demo.glb` 18.0 MB.
 
 Walk test (`tools/walktest_colossus.py`): feet within 0.06 m of the path over 215 m; walking straight at the trunk
 from the end of the path, the crystal and roots stop you 57 m from it.
@@ -255,6 +306,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
 | `models/RuinKit_Colossus_demo.glb` | The Colossus in its valley. Every piece, the path and the ground veins in `models/colossus_layout.json` |
+| `models/RuinKit_Altars_demo.glb` | The four altars on their meadow. Where everything stands, plus the crown altar's place on the Colossus, is in `models/altars_layout.json` |
 | `models/RuinKit_CorruptedOldGrowth_demo.glb` | The Corrupted Old Growth seen from the Heart (near giants in full, far ones light). Every piece, the path and the ground veins in `models/corrupted_old_growth_layout.json` |
 | `models/RuinKit_OldGrowth_demo.glb` | The Old Growth forest seen from its clearing (giants near it in full, far ones light): **9.3 MB**. Every piece and the path in `models/old_growth_layout.json` |
 | `models/RuinKit_FallenCrown_demo.glb` | The Fallen Crown: the ruined hill-city with three wall rings, 48 houses, the Lantern Tree, 230 trees: **6.4 MB**. Layout and lantern points in `models/fallen_crown_layout.json` |
@@ -280,7 +332,8 @@ python3 tools/walktest_forest.py   # walk test: the Old Growth path, into the sn
 python3 tools/make_giant_textures.py  # bark and leaf-card textures for the giants
 python3 tools/make_blight_textures.py # blossom cards for the corrupted giants
 python3 tools/walktest_blight.py   # walk test: the Corrupted Old Growth, edge to the Heart
-python3 tools/walktest_colossus.py # walk test: the path to the Colossus, then up the stair vine
+python3 tools/walktest_colossus.py # walk test: the path to the Colossus, up the stair vine, onto the crown altar
+python3 tools/walktest_altars.py   # walk test: onto each of the four altars
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

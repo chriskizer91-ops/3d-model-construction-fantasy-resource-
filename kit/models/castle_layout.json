@@ -583,6 +583,126 @@
     "kind": "top landing of the stair vine, where the great limbs part"
    }
   ],
+  "altar_great": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the great altar: floor 1.02 m up, the dais 39 m across at its foot; the arch faces +z"
+   }
+  ],
+  "altar_great_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the great altar: floor 1.02 m up, the dais 39 m across at its foot; the arch faces +z"
+   }
+  ],
+  "altar_dome": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "centre of the domed altar: floor 1.02 m up, the crown ring 31.0 m up, ten ribs 29 m across"
+   }
+  ],
+  "altar_dome_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "centre of the domed altar: floor 1.02 m up, the crown ring 31.0 m up, ten ribs 29 m across"
+   }
+  ],
+  "altar_grove": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the old altar (floor 0.77 m up, dais 28 m across); the giant stands behind it, 15.5 m toward -z"
+   }
+  ],
+  "altar_grove_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the old altar (floor 0.77 m up, dais 28 m across); the giant stands behind it, 15.5 m toward -z"
+   }
+  ],
+  "altar_blight": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the old altar (floor 0.77 m up, dais 28 m across); the giant stands behind it, 15.5 m toward -z"
+   }
+  ],
+  "altar_blight_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "centre of the old altar (floor 0.77 m up, dais 28 m across); the giant stands behind it, 15.5 m toward -z"
+   }
+  ],
   "wall_4m": [
    {
     "at": [

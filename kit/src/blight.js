@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Kit } from './kitgeo.js';
 import { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, V3, collisionShell } from './giants.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { deca, starFloor, centralAltar, candle, candles, shard, at, VA, TAU } from './altarbits.js';
 
 // ---- glowing cracks running up a trunk's surface (magenta light from inside the wood)
 function veins(K, P, n, seed, near, maxUp = 0.75) {
@@ -238,9 +239,50 @@ export function colossus(seed = 1001, near = true) {
     railPos.push(a.x, a.y - 1.2, a.z, b.x, b.y - 1.2, b.z, b.x, b.y + 0.2, b.z, a.x, a.y - 1.2, a.z, b.x, b.y + 0.2, b.z, a.x, a.y + 0.2, a.z); } }
   for (let i = 30; i < STAIR.length && STAIR[i].y < TOP_Y; i += 24) { const q = STAIR[i], rr2 = rng(seed + i), o = outward(q);
     tube(K, 'vine', limbPath(rr2, V3(q.x, q.y - 2, q.z), V3(o.x * 0.15, -1, o.z * 0.15), q.y + 2, 0.55, 0.3, 6, V3(0, -0.2, 0), 0.5), 6, { rRef: 0.3 }); }
-  // the top: a broad landing where the great limbs part
-  { const q = STAIR[STAIR.length - 1], c = trunkAt(q.y), g = new THREE.CylinderGeometry(6.5, 5.5, 0.6, 14).translate((q.x + c.x) / 2, q.y - 0.3, (q.z + c.z) / 2);
-    K.add('bark', g); stepPos.push(...g.toNonIndexed().attributes.position.array); }
+  // THE CROWN ALTAR at the top of the stair: a ten-sided floor of dark wood grown out of the trunk where the great limbs
+  // part, a star of magenta light in it, the altar under a heart of crystal held up by glowing tendrils, crystal hanging
+  // beneath like corbels, a vine rail round its open edge. Same family as the altars in altars.js.
+  let CROWN;
+  { const q = STAIR[STAIR.length - 1], c = trunkAt(q.y), Rt = c.R, y = q.y, PR = 8.5, cr = rng(seed + 77), crownPos = [];
+    const keep = (g) => { if (Array.isArray(g)) g.forEach(keep); else crownPos.push(...g.attributes.position.array); return g; };
+    const Rs = Math.hypot(q.x - c.x, q.z - c.z), th = Math.atan2(q.z - c.z, q.x - c.x), Rc = Rt + 5.2, dist = PR - 0.8;
+    const dl = Math.acos(Math.min(1, (Rs * Rs + Rc * Rc - dist * dist) / (2 * Rs * Rc)));
+    const cx = c.x + Math.cos(th + dl) * Rc, cz = c.z + Math.sin(th + dl) * Rc, ox = (cx - c.x) / Rc, oz = (cz - c.z) / Rc;
+    keep(deca(K, 'bark', PR, y - 1.1, y, cx, cz));
+    starFloor(K, PR, y, near, { x: cx, z: cz, line: 'glowBlight', body: 'blossomCore', rim: 'gold', ring: 'runeWitch', lineW: 0.2, rings: [0.7] });
+    const at0 = centralAltar(K, cx, cz, y, 1.9, 0.8, near, { block: 'bark', trim: 'crystal', line: 'glowBlight' });
+    { const g = new THREE.CylinderGeometry(2.5, 2.5, at0 - y, 10).translate(cx, (y + at0) / 2, cz); keep(g.toNonIndexed()); }
+    // the heart: a double-pointed crystal floating over the altar, glowing tendrils winding up to it
+    const hy = at0 + 3.6;
+    K.add('crystal', new THREE.ConeGeometry(1.15, 2.6, 6).translate(0, 1.3, 0), new THREE.Matrix4().makeTranslation(cx, hy, cz));
+    K.add('crystal', new THREE.ConeGeometry(1.15, 2.0, 6).rotateX(Math.PI).translate(0, -1.0, 0), new THREE.Matrix4().makeTranslation(cx, hy, cz));
+    for (let k = 0; k < 5; k++) { const f0 = k * TAU / 5, P = [];
+      for (let i = 0; i <= 16; i++) { const t = i / 16, rr = 1.5 * (1 - t) + 0.45 * t, f = f0 + t * 2.4; P.push({ p: V3(cx + Math.cos(f) * rr, at0 + t * (hy - 0.9 - at0), cz + Math.sin(f) * rr), r: 0.1 * (1 - t) + 0.04 }); }
+      tube(K, 'glowBlight', P, near ? 5 : 3, { rRef: 0.1 }); }
+    if (near) { for (let i = 0; i < 10; i++) { const a = cr() * TAU, d = 0.9 + cr() * 0.8; candle(K, cx + Math.sin(a) * d, at0, cz + Math.cos(a) * d, 0.06 + cr() * 0.06, 0.2 + cr() * 0.5, near, 'glowWitch'); }
+      for (let k = 0; k < 10; k++) { const [x, z] = at(VA(k), PR * 0.66); candles(K, cx + x, y, cz + z, 3, 0.4, 1.2, cr, near, 'glowWitch'); } }
+    // its open edge: a vine rail (not where it grows from the trunk, nor where the stair arrives) and crystal standing up
+    for (let k = 0; k < 10; k++) {
+      const A = at(VA(k), PR - 0.35), Bv = at(VA(k + 1), PR - 0.35), mx = cx + (A[0] + Bv[0]) / 2, mz = cz + (A[1] + Bv[1]) / 2;
+      if (Math.hypot(mx - c.x, mz - c.z) < Rt + 2.6 || Math.hypot(mx - q.x, mz - q.z) < 3.4) continue;
+      const a = V3(cx + A[0], y + 1.0, cz + A[1]), b = V3(cx + Bv[0], y + 1.0, cz + Bv[1]);
+      tube(K, 'vine', [{ p: a, r: 0.17 }, { p: a.clone().lerp(b, 0.5).add(V3(0, 0.12, 0)), r: 0.15 }, { p: b, r: 0.17 }], 6, { rRef: 0.3 });
+      tube(K, 'vine', [{ p: a.clone().setY(y - 0.4), r: 0.16 }, { p: a, r: 0.12 }], 5, { rRef: 0.3 });
+      crownPos.push(a.x, y - 0.2, a.z, b.x, y - 0.2, b.z, b.x, y + 1.2, b.z, a.x, y - 0.2, a.z, b.x, y + 1.2, b.z, a.x, y + 1.2, a.z);
+      if (k % 2 === 0) { const out = V3(mx - cx, 0, mz - cz).normalize(); keep(shard(K, V3(mx - out.x * 0.6, y - 0.6, mz - out.z * 0.6), V3(out.x * 0.35, 1, out.z * 0.35), 5 + cr() * 4, 0.45 + cr() * 0.3, near)); }
+    }
+    // beneath: crystal hanging like corbels, and great roots of the trunk holding it up
+    for (let i = 0; i < (near ? 9 : 5); i++) { const a = cr() * TAU, d = cr() * PR * 0.75;
+      shard(K, V3(cx + Math.sin(a) * d, y - 0.9, cz + Math.cos(a) * d), V3(Math.sin(a) * 0.3, -1, Math.cos(a) * 0.3), 3 + cr() * 6, 0.4 + cr() * 0.5, near); }
+    for (let k = 0; k < 4; k++) { const f = Math.atan2(oz, ox) + (k / 3 - 0.5) * 1.3, c0 = trunkAt(y - 13), e = V3(cx + Math.cos(f) * PR * 0.7, y - 1.0, cz + Math.sin(f) * PR * 0.7);
+      const s0 = V3(c0.x + Math.cos(f) * c0.R * 0.92, y - 13, c0.z + Math.sin(f) * c0.R * 0.92), m0 = s0.clone().lerp(e, 0.55).add(V3(Math.cos(f) * 1.5, -1.5, Math.sin(f) * 1.5));
+      tube(K, 'bark', new THREE.CatmullRomCurve3([s0, m0, e]).getPoints(near ? 14 : 6).map((p, i, A) => ({ p, r: 1.3 - 0.8 * i / (A.length - 1) })), near ? 9 : 5, { rRef: 1 }); }
+    // an unseen wall round the trunk up here (it has no walking shape this high)
+    for (let k = 0; k < 16; k++) { const a0 = k * TAU / 16, a1 = (k + 1) * TAU / 16, r0 = Rt * 0.95, x0 = c.x + Math.cos(a0) * r0, z0 = c.z + Math.sin(a0) * r0, x1 = c.x + Math.cos(a1) * r0, z1 = c.z + Math.sin(a1) * r0;
+      crownPos.push(x0, y - 1, z0, x1, y - 1, z1, x1, y + 3, z1, x0, y - 1, z0, x1, y + 3, z1, x0, y + 3, z0); }
+    stepPos.push(...crownPos);
+    CROWN = { x: cx, y, z: cz, out: [ox, oz], altarTop: at0 };
+  }
   // ---- VINES all round it: thirty more climbing from the ground, over the crystal and roots, up round the trunk,
   // hung with glowing blossom
   for (let k = 0; k < (near ? 30 : 12); k++) {
@@ -252,6 +294,7 @@ export function colossus(seed = 1001, near = true) {
         K.card('blossom', [[q.x - sx, q.y - sz * 0.7, q.z - sz2], [q.x + sx, q.y - sz * 0.7, q.z + sz2], [q.x + sx, q.y + sz * 0.3, q.z + sz2], [q.x - sx, q.y + sz * 0.3, q.z - sz2]], [[0, 0.5], [0.5, 0.5], [0.5, 1], [0, 1]]); } }
   }
   const B = finish(K, 'blight', near, seed, { collideMat: 'crystal', collideY: TOP_Y + 6 });
+  B.crown = CROWN;
   B.stair = STAIR.map((q) => [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]);
   // the mound goes near-black and purple
   if (B.meshes.rubble) { const c = B.meshes.rubble.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.3, c.getY(i) * 0.2, c.getZ(i) * 0.36); }

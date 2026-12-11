@@ -6,14 +6,22 @@ from pygltflib import GLTF2, Image as GImage, Texture, Sampler, TextureInfo, Nor
 ROOT = '/home/claude/kit'; OUT = sys.argv[1] if len(sys.argv) > 1 else ROOT + '/export'
 os.makedirs(OUT + '/pieces', exist_ok=True); os.makedirs(OUT + '/textures', exist_ok=True)
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=5000'])
     pg = b.new_page(viewport={'width': 600, 'height': 600})
     def serve(route):
         name = route.request.url.split('tower.local/')[-1] or 'index.html'; path = os.path.join(ROOT, 'out', name)
         route.fulfill(status=200, body=open(path, 'rb').read(), headers={'content-type': 'text/html'}) if os.path.isfile(path) else route.fulfill(status=404, body='')
     pg.route('http://tower.local/**', serve); pg.goto('http://tower.local/index.html')
     pg.wait_for_function('window.__twReady === true || window.__twError', timeout=300000)
-    data = pg.evaluate('() => window.__tw.exportAll()'); b.close()
+    # the export is big: keep it in the page and bring it over one file at a time
+    keys = pg.evaluate('async () => { window.__exp = await window.__tw.exportAll(); return Object.keys(window.__exp); }'); data = {}
+    for k in keys:
+        if pg.evaluate(f'() => typeof window.__exp[{k!r}] === "object" && window.__exp[{k!r}] !== null && !Array.isArray(window.__exp[{k!r}]) && Object.values(window.__exp[{k!r}]).every((v) => typeof v === "string" && v.length > 5000)'):
+            data[k] = {}
+            for j in pg.evaluate(f'() => Object.keys(window.__exp[{k!r}])'):
+                data[k][j] = pg.evaluate(f'() => {{ const v = window.__exp[{k!r}][{j!r}]; delete window.__exp[{k!r}][{j!r}]; return v; }}')
+        else: data[k] = pg.evaluate(f'() => {{ const v = window.__exp[{k!r}]; delete window.__exp[{k!r}]; return v; }}')
+    b.close()
 
 MAPS = {'stone': 'stone_wall', 'stoneIn': 'stone_wall_inside', 'dressed': 'stone_wall', 'flag': 'flagstones', 'rubble': 'rubble', 'wood': 'wood_planks',
         'beam': 'wood_beam', 'iron': 'iron', 'ground': 'ground_moss', 'thatch': 'thatch', 'ivy': 'ivy_cards', 'banner': 'banner', 'bark': 'bark', 'leaves': 'leaf_cards'}
@@ -48,7 +56,7 @@ def wire(path, mode, texdir_rel='../textures/'):
         if k == 'gold': pbr.baseColorFactor = [0.79, 0.64, 0.35, 1]
         if k == 'enamel': pbr.baseColorFactor = [0.48, 0.06, 0.19, 1]; pbr.roughnessFactor = 0.35
         if k == 'glow': m.emissiveFactor = [1, 0.48, 0.17]; pbr.baseColorFactor = [1, 0.6, 0.3, 1]
-        GL = {'glowWitch': [0.76, 0.26, 1.0], 'glowBrew': [0.32, 1.0, 0.39], 'glowMush': [0.24, 0.83, 1.0]}
+        GL = {'glowWitch': [0.76, 0.26, 1.0], 'glowBrew': [0.32, 1.0, 0.39], 'glowMush': [0.24, 0.83, 1.0], 'rune': [0.13, 0.42, 0.55], 'runeWitch': [0.5, 0.14, 0.62]}
         if k in GL: m.emissiveFactor = GL[k]; pbr.baseColorFactor = GL[k] + [1]
         if k in ('foliage', 'thatch', 'bark', 'shroomCap', 'flesh'): m.doubleSided = True
         # the corruption: fixed colours and glow, the same in every preset
@@ -72,8 +80,8 @@ subprocess.run(['python3', ROOT + '/tools/export_presets.py', OUT], check=True)
 sizes = {}
 for k, b64 in data['pieces'].items():
     f = f'{OUT}/pieces/{k}.glb'; open(f, 'wb').write(base64.b64decode(b64)); shrink(f); wire(f, 'external'); sizes[k] = os.path.getsize(f)
-for k in ['all', 'castle', 'village', 'wilds', 'ruins', 'forest', 'blight', 'colossus']:
-    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb', 'ruins': 'RuinKit_FallenCrown_demo.glb', 'forest': 'RuinKit_OldGrowth_demo.glb', 'blight': 'RuinKit_CorruptedOldGrowth_demo.glb', 'colossus': 'RuinKit_Colossus_demo.glb'}[k]
+for k in ['all', 'castle', 'village', 'wilds', 'ruins', 'forest', 'blight', 'colossus', 'altars']:
+    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb', 'ruins': 'RuinKit_FallenCrown_demo.glb', 'forest': 'RuinKit_OldGrowth_demo.glb', 'blight': 'RuinKit_CorruptedOldGrowth_demo.glb', 'colossus': 'RuinKit_Colossus_demo.glb', 'altars': 'RuinKit_Altars_demo.glb'}[k]
     open(f, 'wb').write(base64.b64decode(data[k])); shrink(f); wire(f, 'embed'); sizes[os.path.basename(f)] = os.path.getsize(f)
 json.dump({'layout': data['layout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/castle_layout.json', 'w'), indent=1)
 json.dump(data['wildsLayout'], open(f'{OUT}/wilds_layout.json', 'w'), indent=1)
@@ -81,6 +89,7 @@ json.dump(data['ruinsLayout'], open(f'{OUT}/fallen_crown_layout.json', 'w'), ind
 json.dump(data['forestLayout'], open(f'{OUT}/old_growth_layout.json', 'w'), indent=1)
 json.dump(data['blightLayout'], open(f'{OUT}/corrupted_old_growth_layout.json', 'w'), indent=1)
 json.dump(data['colossusLayout'], open(f'{OUT}/colossus_layout.json', 'w'), indent=1)
+json.dump(data['altarsLayout'], open(f'{OUT}/altars_layout.json', 'w'), indent=1)
 json.dump({'layout': data['villageLayout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/village_layout.json', 'w'), indent=1)
 tex = sum(os.path.getsize(f'{OUT}/textures/{f}') for f in os.listdir(OUT + '/textures'))
 print(json.dumps({k: round(v / 1024, 1) for k, v in sizes.items()}, indent=0)); print('shared textures KB', round(tex / 1024))

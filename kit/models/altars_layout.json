@@ -1,0 +1,113 @@
+{
+ "near_far_switch_m": 170,
+ "altars": {
+  "great": {
+   "x": -70,
+   "z": 60
+  },
+  "dome": {
+   "x": 70,
+   "z": 60
+  },
+  "grove": {
+   "x": -78,
+   "z": -40
+  },
+  "blight": {
+   "x": 78,
+   "z": -40
+  }
+ },
+ "pieces": [
+  {
+   "piece": "altar_great",
+   "far_version": "altar_great_far",
+   "x": -70,
+   "y": 0,
+   "z": 60,
+   "turn_rad": 0
+  },
+  {
+   "piece": "altar_dome",
+   "far_version": "altar_dome_far",
+   "x": 70,
+   "y": 0,
+   "z": 60,
+   "turn_rad": 0
+  },
+  {
+   "piece": "altar_grove",
+   "far_version": "altar_grove_far",
+   "x": -78,
+   "y": 0,
+   "z": -40,
+   "turn_rad": 0
+  },
+  {
+   "piece": "altar_blight",
+   "far_version": "altar_blight_far",
+   "x": 78,
+   "y": 0,
+   "z": -40,
+   "turn_rad": 0
+  },
+  {
+   "piece": "giant_redwood",
+   "far_version": "giant_redwood_far",
+   "x": -150,
+   "y": 0,
+   "z": -20,
+   "turn_rad": 1
+  },
+  {
+   "piece": "giant_dead_oak",
+   "far_version": "giant_dead_oak_far",
+   "x": -20,
+   "y": 0,
+   "z": -112,
+   "turn_rad": 2
+  },
+  {
+   "piece": "giant_sequoia",
+   "far_version": "giant_sequoia_far",
+   "x": -150,
+   "y": 0,
+   "z": -120,
+   "turn_rad": 0.4
+  },
+  {
+   "piece": "blight_giant",
+   "far_version": "blight_giant_far",
+   "x": 150,
+   "y": 0,
+   "z": -15,
+   "turn_rad": 1.3
+  },
+  {
+   "piece": "giant_mushroom",
+   "far_version": "giant_mushroom_far",
+   "x": 22,
+   "y": 0,
+   "z": -100,
+   "turn_rad": 0.2
+  },
+  {
+   "piece": "blight_crystals",
+   "far_version": "blight_crystals_far",
+   "x": 145,
+   "y": 0,
+   "z": -115,
+   "turn_rad": 2.1
+  }
+ ],
+ "crown_altar_on_the_colossus": {
+  "x": -4.79064451597176,
+  "y": 80,
+  "z": -13.76835502612977,
+  "out": [
+   -0.46228880554318774,
+   -0.8867294177309405
+  ],
+  "altarTop": 81.38
+ }
+}

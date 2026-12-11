@@ -401,4 +401,4 @@ export const GIANTS = {
 export const GIANT_PIECES = {};
 for (const [k, f] of Object.entries(GIANTS)) { GIANT_PIECES[k] = () => { const B = f(true); B.name = k; return B; }; GIANT_PIECES[k + '_far'] = () => { const B = f(false); B.name = k + '_far'; return B; }; }
 
-export { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, hash3, V3, UP, collisionShell };
+export { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, hash3, V3, UP, collisionShell, colourBark };
