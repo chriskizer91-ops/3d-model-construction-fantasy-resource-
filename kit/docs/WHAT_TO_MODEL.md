@@ -29,6 +29,7 @@ A prop is never modeled until he names it. Kit pieces can be proposed and built,
 | Kit trees: oak, pine, dead tree; banner | `kit/` |
 | Giant trees (Dec 11): sequoia, redwood, twin-top redwood, domed oak, spreading oak, dead oak, snag with walk-in fire hollow, walk-in hollow stump, fallen giant; each with a far version. The Old Growth forest map | `kit/src/giants.js`, `kit/src/forest.js` |
 | Corrupted giants (Dec 11): blossom giant, weeping giant, the Heart, corrupted dead giant, giant mushroom and cluster, crystal spires; each with a far version. The Corrupted Old Growth map | `kit/src/blight.js`, `kit/src/blightwood.js` |
+| The Colossus (Dec 11): one corrupted tree 216 m tall on a mountain of crystal, and its valley | `kit/src/blight.js`, `kit/src/colossus.js` |
 | Props: Signal, Foxfire and Faire lanterns (the Faire Lantern lights the farm cottage) | Fantasy Item repo, branch `claude/happy-brahmagupta-ro93nm` |
 | Props with pictures, not yet modeled: 24 (see Props, below) | Fantasy Item repo, `collections/altar-pieces-and-places/` |
 | Tents N1 to N4 and ruin buildings U1 to U5 (another conversation; the Fortune Tent is done) | Fantasy Item repo, branch `claude/ecstatic-gauss-9phwpg` |

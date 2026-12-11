@@ -48,6 +48,34 @@ never shows a gap, and round piers fill each joint. Points marked `tower` leave 
 `tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
 directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
+## The Colossus (one tree on a crystal mountain)
+
+`blight_colossus` (in `src/blight.js`): one corrupted giant about two and a half times the Heart, standing on a mountain
+of magenta crystal that has burst up out of the ground. **216 m tall; the crown is about 260 m across; the crystal
+reaches about 70 m out from the middle.** The crystal is built at its true size: a plateau of ten great shafts (5–8.5 m
+thick) under the tree at 44 m, a ring of thirty shafts thrusting up and out (the longest over 80 m), forty-four shards
+breaking the ground round them, and a black heaved-up mound beneath. Sixteen roots, 8 to 12 m thick where they leave the trunk, pour from the foot
+of the trunk off the plateau and sprawl into the ground like roots over a boulder, each with a glowing vein along it.
+The tree on top is the Heart's kind of tree grown three times over (so its blossom is three times size too; nobody sees
+it up close at 150 m up). Near version 95,910 triangles, far version 20,409.
+
+**The Colossus scene** (`src/colossus.js`; the viewer now opens on it): a 560 m corrupted valley with the Colossus in
+the middle. Round it at 130 m and beyond stand ordinary corrupted giants (blossom giants, weeping giants, mushrooms,
+black snags, dead oaks: 40 to 50 m tall, small beside it), 34 fields of crystal shards, 150 dead trees, 20 veins of
+light running out from the crystal mountain, motes of light and a path in from the south. Giants switch to their far
+versions beyond 260 m here, so the Colossus is drawn whole from anywhere in its valley.
+
+| Measured (viewer, 1280 × 800, per frame, shadows included) | Draws | Triangles drawn |
+|---|---|---|
+| ¾ view | 84 | 1.04 million |
+| From the path | 108 | 1.69 million |
+| At the foot of the crystal | 108 | 2.51 million |
+
+Game files: `models/pieces/blight_colossus.glb` 3.3 MB (far version 0.7 MB); the valley `models/RuinKit_Colossus_demo.glb` 15.3 MB.
+
+Walk test (`tools/walktest_colossus.py`): feet within 0.06 m of the path over 215 m; walking straight at the trunk
+from the end of the path, the crystal and roots stop you 57 m from it.
+
 ## The corrupted giants and the Corrupted Old Growth (forest map)
 
 Giant versions of what grows where the corruption is deepest in his games (Eleven Altars and Altars of Thariea, whose
@@ -68,7 +96,7 @@ New texture: **blossom cards** (`textures_master/blossom_cards.png`, game copy 5
 blossom (pink, violet) and one long weeping cascade; the blossom glows from its own colours. New materials `blossom`,
 `blossomCore`, `glowBlight`, `gills`, `crystal`, `shroomCap`, `flesh` have fixed colours, like the banner.
 
-**The Corrupted Old Growth** (`src/blightwood.js`; the viewer now opens on it): 420 m, the corruption deepest at
+**The Corrupted Old Growth** (`src/blightwood.js`): 420 m, the corruption deepest at
 the Heart in the middle and fading out toward the edges. At the edges the old growth is still itself (redwoods, oaks,
 dead giants); going in come blackened snags with glowing cracks, then the glowing blossom giants, weeping giants,
 giant mushrooms and crystals. 16 veins of light spread out from the Heart across the ground and branch (80 strands in all); 1,165 motes
@@ -204,6 +232,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
+| `models/RuinKit_Colossus_demo.glb` | The Colossus in its valley. Every piece, the path and the ground veins in `models/colossus_layout.json` |
 | `models/RuinKit_CorruptedOldGrowth_demo.glb` | The Corrupted Old Growth seen from the Heart (near giants in full, far ones light). Every piece, the path and the ground veins in `models/corrupted_old_growth_layout.json` |
 | `models/RuinKit_OldGrowth_demo.glb` | The Old Growth forest seen from its clearing (giants near it in full, far ones light): **9.3 MB**. Every piece and the path in `models/old_growth_layout.json` |
 | `models/RuinKit_FallenCrown_demo.glb` | The Fallen Crown: the ruined hill-city with three wall rings, 48 houses, the Lantern Tree, 230 trees: **6.4 MB**. Layout and lantern points in `models/fallen_crown_layout.json` |
@@ -229,6 +258,7 @@ python3 tools/walktest_forest.py   # walk test: the Old Growth path, into the sn
 python3 tools/make_giant_textures.py  # bark and leaf-card textures for the giants
 python3 tools/make_blight_textures.py # blossom cards for the corrupted giants
 python3 tools/walktest_blight.py   # walk test: the Corrupted Old Growth, edge to the Heart
+python3 tools/walktest_colossus.py # walk test: the path to the Colossus
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

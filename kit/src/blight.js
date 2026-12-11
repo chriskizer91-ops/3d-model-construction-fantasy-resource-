@@ -4,7 +4,8 @@
 // glowing gills. Every piece has a near and a far version, like the other giants.
 import * as THREE from 'three';
 import { Kit } from './kitgeo.js';
-import { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, V3 } from './giants.js';
+import { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, V3, collisionShell } from './giants.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---- glowing cracks running up a trunk's surface (magenta light from inside the wood)
 function veins(K, P, n, seed, near, maxUp = 0.75) {
@@ -152,6 +153,56 @@ export function crystalSpires(seed = 991, near = true) {
   return finish(K, 'blight', near, seed, { collideMat: 'crystal', collideY: 12 });
 }
 
+// ---------------------------------------------------------------- THE COLOSSUS
+// One corrupted giant far bigger than anything else (about 200 m, two and a half times the Heart), standing on a
+// mountain of magenta crystal that has burst up out of the ground. Its roots pour down over the crystal and
+// into the earth; glowing veins run along them and up the trunk. The tree is the Heart's kind of tree grown three
+// times over; the crystal mountain under it is built at its own true size.
+const TOP_Y = 44;            // the crystal plateau the tree stands on
+function shaft(K, base, dir, L, w, near) {
+  const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
+  const sides = near ? 6 : 4, body = new THREE.CylinderGeometry(w, w * 1.08, L, sides, 1).translate(0, L / 2, 0);
+  const tip = new THREE.ConeGeometry(w, w * 2.6, sides).translate(0, L + w * 1.3, 0);
+  const m = new THREE.Matrix4().compose(base, q, V3(1, 1, 1)); K.add('crystal', body, m); K.add('crystal', tip, m);
+}
+export function colossus(seed = 1001, near = true) {
+  const K = new Kit('blight_colossus'); const r = rng(seed);
+  // the heaved-up ground under the crystal: a black, cracked mound
+  { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector2(Math.max(0.5, 46 * Math.pow(t, 0.8)), 26 * (1 - t * t) - 3)); }
+    const g = new THREE.LatheGeometry(pts, near ? 40 : 16), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.18 * (vnoise(x * 0.08, y * 0.08, z * 0.08) - 0.5); p.setXYZ(i, x * k, y, z * k); }
+    K.add('rubble', g); }
+  // the crystal: a plateau of great shafts under the tree, a ring thrusting up and out, and shards breaking the ground round it
+  for (let k = 0; k < 10; k++) { const a = r() * 6.28, d = r() * 11, L = TOP_Y - 2 + r() * 6, w = 5 + r() * 3.5;
+    shaft(K, V3(Math.cos(a) * d, -4, Math.sin(a) * d), V3(Math.cos(a) * 0.12, 1, Math.sin(a) * 0.12), L, w, near); }
+  for (let k = 0; k < (near ? 30 : 16); k++) { const a = k / 30 * 6.283 + r() * 0.3, d = 9 + r() * 20, el = (25 + r() * 35) * Math.PI / 180;
+    const L = 24 + r() * 34 + (k % 7 === 0 ? 28 : 0), w = 2.6 + r() * 3.4;
+    shaft(K, V3(Math.cos(a) * d, -3 + r() * 10, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), L, w, near); }
+  for (let k = 0; k < (near ? 44 : 16); k++) { const a = r() * 6.283, d = 30 + r() * 38, el = (30 + r() * 45) * Math.PI / 180;
+    shaft(K, V3(Math.cos(a) * d, -2, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), 5 + r() * 16, 0.9 + r() * 1.8, near); }
+  // the roots: from the foot of the trunk out over the plateau, down the crystal, into the ground
+  // like roots over a boulder: they leave the trunk heading out, drop steeply off the plateau, then sprawl along the ground
+  for (let k = 0; k < (near ? 16 : 8); k++) {
+    const rr = rng(seed * 7 + k), a = k / (near ? 16 : 8) * 6.283 + rr() * 0.25, P = [], reach = 52 + rr() * 16, r0 = 4.2 + rr() * 1.8;
+    for (let s = 0; s <= 18; s++) { const t = s / 18, R = 8 + t * reach, y = (TOP_Y + 2) * Math.pow(1 - t, 2) - 3.5 * t;
+      const wob = (vnoise(t * 3, k, 3) - 0.5) * 0.22; P.push({ p: V3(Math.cos(a + wob) * R, y + r0 * (1 - t) * 0.6, Math.sin(a + wob) * R), r: r0 * (1 - t * 0.72) }); }
+    tube(K, 'bark', near ? P : P.filter((q, i) => i % 2 === 0), near ? 12 : 6, { rRef: 2, capStart: false });
+    // a glowing vein along the top of each root
+    tube(K, 'glowBlight', P.map((q) => ({ p: q.p.clone().add(V3(0, q.r * 0.92, 0)), r: 0.28 * (1 - 0.6 * P.indexOf(q) / P.length) })), near ? 5 : 3, { capStart: false });
+  }
+  const B = finish(K, 'blight', near, seed, { collideMat: 'crystal', collideY: TOP_Y + 6 });
+  // the mound goes near-black and purple
+  if (B.meshes.rubble) { const c = B.meshes.rubble.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.3, c.getY(i) * 0.2, c.getZ(i) * 0.36); }
+  if (near) for (const mat of ['bark', 'rubble']) if (B.meshes[mat]) B.collide = mergeGeometries([B.collide, collisionShell(B.meshes[mat], TOP_Y + 6)].filter(Boolean));
+  // the tree: the Heart's kind of tree, three times over, standing on the plateau
+  const T = blightGiant(931, near, { name: 'blight_colossus', weeping: true, limbs: 9, reach: 30, forkH: 12, rBase: 3.4, flare: 1.6, el: [0.4, 0.45], veins: 22 });
+  const m = new THREE.Matrix4().compose(V3(0, TOP_Y, 0), new THREE.Quaternion(), V3(3, 3, 3));
+  for (const [mat, g] of Object.entries(T.meshes)) { const g2 = g.clone().applyMatrix4(m); B.meshes[mat] = B.meshes[mat] ? mergeGeometries([B.meshes[mat], g2]) : g2; }
+  B.tris += T.tris; if (T.collide) B.collide = mergeGeometries([B.collide, T.collide.clone().applyMatrix4(m)].filter(Boolean));
+  B.snaps = [{ at: [0, 0, 0], facing: [0, 1, 0], kind: 'centre of the crystal mountain (its shards reach about 70 m out)' }, { at: [0, TOP_Y, 0], facing: [0, 1, 0], kind: 'foot of the trunk, on the crystal plateau' }];
+  return B;
+}
+
 export const BLIGHT = {
   blight_giant: (n) => blightGiant(901, n, { name: 'blight_giant' }),
   blight_weeping: (n) => blightGiant(911, n, { name: 'blight_weeping', weeping: true, limbs: 6, reach: 20, forkH: 10, el: [0.55, 0.35] }),
@@ -160,6 +211,7 @@ export const BLIGHT = {
   giant_mushroom: (n) => giantShroom(971, n, { name: 'giant_mushroom' }),
   giant_mushroom_cluster: (n) => giantShroom(981, n, { name: 'giant_mushroom_cluster', caps: [[0, 0, 18, 10, 0.06, 0.03], [8.5, 5, 11, 7, 0.3, 0.18], [-7, 4.5, 7, 4.8, -0.35, 0.22]], crystals: [1, -6] }),
   blight_crystals: (n) => crystalSpires(991, n),
+  blight_colossus: (n) => colossus(1001, n),
 };
 export const BLIGHT_PIECES = {};
 for (const [k, f] of Object.entries(BLIGHT)) { BLIGHT_PIECES[k] = () => { const B = f(true); B.name = k; return B; }; BLIGHT_PIECES[k + '_far'] = () => { const B = f(false); B.name = k + '_far'; return B; }; }
