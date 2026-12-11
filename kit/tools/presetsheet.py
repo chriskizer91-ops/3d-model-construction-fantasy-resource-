@@ -13,12 +13,15 @@ with sync_playwright() as p:
         route.fulfill(status=200, body=open(path, 'rb').read(), headers={'content-type': 'text/html'}) if os.path.isfile(path) else route.fulfill(status=404, body='')
     pg.route('http://tower.local/**', serve); pg.goto('http://tower.local/index.html')
     pg.wait_for_function('window.__twReady === true || window.__twError', timeout=300000)
+    pg.wait_for_function('!window.__waitLod || window.__lodReady', timeout=180000)
     pg.evaluate("async () => { for (const id of ['ui','ttl','numBtn']) document.getElementById(id).style.display='none'; await window.__tw.ready; }")
     tiles = []
     for k in keys:
-        pg.evaluate(f"async () => {{ const V = window.__tw; await V.applyPreset('{k}'); V.setWalk(false); V.setMode(SCENE); V.setView(SCENE === 'wilds' ? 'wwitch' : 'vthree'); V.render(); V.render(); }}".replace('SCENE', repr(SCENE)))
+        pg.evaluate(f"async () => {{ const V = window.__tw; await V.applyPreset('{k}'); V.setWalk(false); V.setMode(SCENE); V.setView(SCENE === 'wilds' ? 'wwitch' : SCENE === 'ruins' ? 'rthree' : 'vthree'); V.render(); V.render(); }}".replace('SCENE', repr(SCENE)))
         pg.screenshot(path=f'/tmp/ps_{k}_a.png')
-        pg.evaluate("() => { const V = window.__tw; V.setWalk(true, 'lane'); V.walker.place(-3, 0, -8, 0.45); V.walker.pitch = 0.06; V.render(); V.render(); }" if SCENE != 'wilds' else "() => { const V = window.__tw; V.setWalk(false); V.setView('wfarm'); V.render(); V.render(); }")
+        pg.evaluate({'wilds': "() => { const V = window.__tw; V.setWalk(false); V.setView('wfarm'); V.render(); V.render(); }",
+                     'ruins': "() => { const V = window.__tw; V.setWalk(true, 'rgate'); V.walker.place(-3, V.RU.ground(-3, 104), 104, 0.05); V.walker.pitch = 0.18; V.render(); V.render(); }"}.get(SCENE,
+                    "() => { const V = window.__tw; V.setWalk(true, 'lane'); V.walker.place(-3, 0, -8, 0.45); V.walker.pitch = 0.06; V.render(); V.render(); }"))
         pg.screenshot(path=f'/tmp/ps_{k}_b.png')
         tiles.append(k)
     b.close()

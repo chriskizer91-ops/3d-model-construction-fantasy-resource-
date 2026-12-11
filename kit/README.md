@@ -48,6 +48,32 @@ never shows a gap, and round piers fill each joint. Points marked `tower` leave 
 `tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
 directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
+## The Fallen Crown (demo map)
+
+A ruined hill-city made only from kit pieces, his three lanterns and `wallRun`; the viewer opens on it.
+
+- **Three rings of wall.** The outer town wall (74 m across from the middle, 32 stretches, the gatehouse on the south,
+  three towers, one fallen, six stretches broken open). Inside it two terrace walls, each holding up a level 9 m above
+  the one below: the top of each wall is the next street up. You climb from level to level by a tower's spiral stair:
+  in at the bottom door, 37 steps, out at the top door onto the wall top, then step onto the street above.
+  Terrace walls run 6.5 m straight out of each tower before they turn, so the tower's top doors open square onto them.
+- **The lower town** (level 0): a ring street and the main street from the gate; 36 houses, most of them ruins.
+- **The middle terrace** (9 m): a ring street, 12 houses, wild oaks, and **the Lantern Tree**: the dead tree at 5.5
+  times size (56 m tall) hung with 29 of his lanterns (Faire, Signal and Foxfire in turn), 15 of them with a real light.
+  The full lanterns are drawn only within 80 m of the tree; from further away only their glow shows (one draw for all).
+- **The crown** (18 m): paved, four towers with banners, the great hall.
+- **Outside**: rolling hills, 230 trees, the road south, the farmstead (its Faire Lantern lit) and the witch's hut.
+
+| Measured (viewer, 1280 × 800) | |
+|---|---|
+| Things placed | 321 piece copies + 29 lanterns |
+| Triangles in the whole map | 727,000 (346,000 without the lanterns; the lanterns are 12,000 to 15,000 each) |
+| Draws per frame (shadows and glow included) | 187 to 214 |
+| Game file `models/RuinKit_FallenCrown_demo.glb` | **6.4 MB**, textures included, 346,000 triangles; the lanterns are placed from `models/fallen_crown_layout.json` (`lanterns`: kind, hang point, turn, light) using the prop files in `models/props/` |
+
+Walk test (`tools/walktest_ruins.py`): road 0.25 m, gate 0.01, lower town 0.04, terrace stair 1.66 … 9.25 m, terrace
+street 9.02 m, crown stair 1.66 … 9.25 m above its floor, crown 17.98 m, inside the great hall 18.01 m.
+
 ## Colour presets
 
 Shape and colour are kept apart, so one set of pieces can wear any colour scheme. A preset is a short list
@@ -93,6 +119,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
+| `models/RuinKit_FallenCrown_demo.glb` | The Fallen Crown: the ruined hill-city with three wall rings, 48 houses, the Lantern Tree, 230 trees: **6.4 MB**. Layout and lantern points in `models/fallen_crown_layout.json` |
 | `models/RuinKit_Village_demo.glb` | The walled village: gatehouse, 136 m of long wall, four corner towers, 12 huts: **3.0 MB** |
 | `textures_master/` | **High-detail originals**: every texture at full 1024 px as lossless PNG, with 16-bit height maps, plus the full banner from your picture |
 | `src/`, `tools/` | The code that builds every piece and the textures. Re-running it rebuilds everything |
@@ -110,6 +137,7 @@ python3 tools/build.py           # viewer -> out/index.html
 python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk
 python3 tools/walktest_wilds.py    # walk test: farm cottage, witch's hut steps, hill tower stair, wall walk over the hills
+python3 tools/walktest_ruins.py    # walk test: the Fallen Crown, road to gate, both terrace stairs, into the great hall
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

@@ -71,6 +71,12 @@ setTimeout(() => {
       V.setView('wthree');
       note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
     }
+    function ruins() {
+      V.setWalk(false); V.setMode('ruins'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['rthree', '¾'], ['rgate', 'Gate'], ['rtown', 'Lower town'], ['rtree', 'Lantern Tree'], ['rcrown', 'Crown'], ['rbird', 'From above']], (k) => V.setView(k));
+      V.setView('rthree'); const st = V.stats.scene('ruins');
+      note.textContent = `The Fallen Crown: a ruined hill-city of three walls. ${st.copies} copies of ${st.kinds} pieces, ${V.stats.lanternTree.count} lanterns in the tree.`;
+    }
     function shelf() {
       V.setWalk(false); V.setMode('shelf'); walkUI(false);
       const pick = (k) => { const s = V.showPiece(k); note.textContent = `${NICE[k]}: ${fmt(s.tris)} triangles · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; };
@@ -90,6 +96,8 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
+      if (V.current === 'ruins') { chips(sub, [['rgate', 'Road to the gate'], ['rtown', 'Lower town'], ['rstair', 'Terrace stair'], ['rterrace', 'Middle terrace'], ['rtree', 'Lantern Tree'], ['rcrown', 'The crown']], (k) => V.setWalk(true, k)); V.setWalk(true, 'rgate');
+        note.textContent = 'You are 2 m tall. Through the gate, then up each terrace by a tower stair: in at the bottom door, out at the top onto the next street.'; return; }
       if (wil) { chips(sub, [['farm', 'Farmstead'], ['witch', "Witch's hut"], ['woods', 'Woods'], ['htower', 'Tower door'], ['hillwall', 'Hill wall walk']], (k) => V.setWalk(true, k)); V.setWalk(true, 'farm');
         note.textContent = 'You are 2 m tall. Walk up the hills; climb a tower stair to walk the wall as it rises and falls.'; return; }
       chips(sub, vil ? [['road', 'Road'], ['lane', 'Lane'], ['hut', 'Cottage door'], ['stair', 'Wall stair'], ['vwall', 'Wall walk']]
@@ -99,18 +107,19 @@ setTimeout(() => {
     }
     function size() {
       const st = V.stats, sc = st.scene(V.current);
-      panel.innerHTML = `<b>Pieces in this ${V.current}</b><table>` + Object.entries(sc.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
+      panel.innerHTML = `<b>Pieces in this scene</b><table>` + Object.entries(sc.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
+        (V.current === 'ruins' ? `<tr><td>His lanterns × ${st.lanternTree.count}</td><td>${fmt(st.lanternTree.tris / Math.max(1, st.lanternTree.count))}</td></tr>` : '') +
         `<tr><td><b>Triangles drawn</b></td><td><b>${fmt(sc.tris)}</b></td></tr></table>` +
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ castle, village, wilds, shelf, walk, colours })[k]();
+      ({ ruins, castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
-    castle();
+    ruins();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });

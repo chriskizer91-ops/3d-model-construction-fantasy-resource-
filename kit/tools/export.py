@@ -66,11 +66,12 @@ subprocess.run(['python3', ROOT + '/tools/export_presets.py', OUT], check=True)
 sizes = {}
 for k, b64 in data['pieces'].items():
     f = f'{OUT}/pieces/{k}.glb'; open(f, 'wb').write(base64.b64decode(b64)); shrink(f); wire(f, 'external'); sizes[k] = os.path.getsize(f)
-for k in ['all', 'castle', 'village', 'wilds']:
-    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb'}[k]
+for k in ['all', 'castle', 'village', 'wilds', 'ruins']:
+    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb', 'ruins': 'RuinKit_FallenCrown_demo.glb'}[k]
     open(f, 'wb').write(base64.b64decode(data[k])); shrink(f); wire(f, 'embed'); sizes[os.path.basename(f)] = os.path.getsize(f)
 json.dump({'layout': data['layout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/castle_layout.json', 'w'), indent=1)
 json.dump(data['wildsLayout'], open(f'{OUT}/wilds_layout.json', 'w'), indent=1)
+json.dump(data['ruinsLayout'], open(f'{OUT}/fallen_crown_layout.json', 'w'), indent=1)
 json.dump({'layout': data['villageLayout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/village_layout.json', 'w'), indent=1)
 tex = sum(os.path.getsize(f'{OUT}/textures/{f}') for f in os.listdir(OUT + '/textures'))
 print(json.dumps({k: round(v / 1024, 1) for k, v in sizes.items()}, indent=0)); print('shared textures KB', round(tex / 1024))

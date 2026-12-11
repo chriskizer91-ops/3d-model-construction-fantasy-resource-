@@ -14,7 +14,8 @@ import PRESETS from '../tools/presets.json';
 export { PRESETS };
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { FAIRE_LANTERN } from './props_data.js';
+import { FAIRE_LANTERN, SIGNAL_LANTERN, FOXFIRE_LANTERN } from './props_data.js';
+import * as RU from './ruins.js';
 
 // material key → texture files in the pack
 const MAT = {
@@ -140,6 +141,12 @@ const VIEWS = {
   wwitch: { p: [WITCH.x - 8, groundAt(WITCH.x, WITCH.z) + 8.5, WITCH.z - 21], t: [WITCH.x - 0.5, groundAt(WITCH.x, WITCH.z) + 4.2, WITCH.z], fov: 50, inside: true }, vfront: { p: [0, 16, 82], t: [0, 6, -16], fov: 34 },
   vlane: { p: [4, 6.5, -6], t: [-3, 2, -26], fov: 62, inside: true }, vbird: { p: [0, 120, 4], t: [0, 0, -20], fov: 40 }, vhuts: { p: [3, 17, 0], t: [-18, 1, -24], fov: 50, inside: true },
   gate: { p: [-22, 14, 26], t: [0, 7, 0], fov: 34 },
+  // the Fallen Crown (ruined hill-city)
+  rthree: { p: [-150, 92, 170], t: [0, 12, 0], fov: 38 }, rbird: { p: [0, 250, 30], t: [0, 0, 0], fov: 40 },
+  rgate: { p: [-30, 9, 124], t: [0, 14, 40], fov: 46, inside: true },
+  rtree: { p: [4, 15, 41], t: [RU.TREE.x + 2, 30, RU.TREE.z - 2], fov: 60, inside: true },
+  rcrown: { p: [44, 40, 52], t: [0, 20, 0], fov: 42, inside: true },
+  rtown: { p: [-58, 14, 30], t: [-20, 4, 58], fov: 56, inside: true },
 };
 
 export function startViewer(el) {
@@ -186,7 +193,7 @@ export function startViewer(el) {
     const P = PRESETS[k]; if (!P) return; presetKey = k;
     paintSky(P); scene.fog.color.set(P.fog);
     hemi.color.set(P.hemi[0]); hemi.groundColor.set(P.hemi[1]); hemi.intensity = P.hemi[2];
-    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey(current === 'wilds' && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
+    key.color.set(P.key[0]); key.intensity = P.key[1]; keyVec.set(...P.key[2]); placeKey((current === 'wilds' || current === 'ruins') && !shelf.visible); rim.color.set(P.rim[0]); rim.intensity = P.rim[1];
     renderer.toneMappingExposure = P.exposure; mats.glow.color.setRGB(...P.glow);
     await Promise.all(Object.values(IMG).map((v) => v.ready));
     for (const [mk, m] of Object.entries(mats)) {
@@ -254,7 +261,41 @@ export function startViewer(el) {
     return { name: 'terrain', meshes: { ground: g }, noShadow: true };
   })();
   const run = wallRun(wallPoints(), { name: 'wall_run_hills', ground: groundAt, ruins: [6, 11], seed: 29 });
-  const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()), wilds: buildScene('Wilds', wildsPlan(run.towers), [terrain, run]) };
+  // ---- the Fallen Crown: ground, three wall rings, the terrace levels, paved streets
+  const colourOf = (g, v = 1) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(v), 3)); return g; };
+  const metreUV = (g, tile) => { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / tile; uv[i * 2 + 1] = -p.getZ(i) / tile; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; };
+  const ruinsTerrain = (() => {
+    const g = new THREE.PlaneGeometry(360, 360, 180, 180); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, RU.ground(p.getX(i), p.getZ(i)));
+    metreUV(g, 4); colourOf(g); g.computeVertexNormals();
+    return { name: 'ruins_ground', meshes: { ground: g }, noShadow: true };
+  })();
+  const outerRun = wallRun(RU.outerPoints(), { name: 'ruins_outer_wall', ground: () => 0, ruins: RU.OUTER.ruins, seed: 53 });
+  const tier1Run = wallRun(RU.tierPoints(RU.TIER1, 0), { name: 'ruins_terrace_wall_1', ground: () => 0, seed: 61 });
+  const tier2Run = wallRun(RU.tierPoints(RU.TIER2, RU.TIER1.y), { name: 'ruins_terrace_wall_2', ground: () => RU.TIER1.y, seed: 67 });
+  const terraces = (() => {
+    const shape = (pts) => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const o1 = RU.terraceOutline(RU.TIER1), o2 = RU.terraceOutline(RU.TIER2);
+    const s1 = shape(o1); s1.holes.push(new THREE.Path(o2.map(([x, z]) => new THREE.Vector2(x, -z))));
+    const g1 = new THREE.ShapeGeometry(s1).rotateX(-Math.PI / 2).translate(0, RU.TIER1.y - 0.02, 0);
+    const g2 = new THREE.ShapeGeometry(shape(o2)).rotateX(-Math.PI / 2).translate(0, RU.TIER2.y - 0.02, 0);
+    // streets: the lower ring, the main street from the gate, the terrace ring, the road south
+    const ring = (a, b, y) => new THREE.RingGeometry(a, b, 120, 1).rotateX(-Math.PI / 2).translate(0, y, 0);
+    const main = new THREE.PlaneGeometry(4.2, 22).rotateX(-Math.PI / 2).translate(0, 0.04, 61);
+    const road = (() => { const P = RU.roadPath(), pos = [], idx = [];
+      P.forEach((q, i) => { const n = P[Math.min(P.length - 1, i + 1)], m = P[Math.max(0, i - 1)], dx = n.x - m.x, dz = n.z - m.z, L = Math.hypot(dx, dz), nx = -dz / L * 2.6, nz = dx / L * 2.6;
+        for (const s of [1, -1]) { const x = q.x + nx * s, z = q.z + nz * s; pos.push(x, RU.ground(x, z) + 0.12, z); }
+        if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      if (g.attributes.normal.getY(0) < 0) { idx.reverse(); g.setIndex(idx); g.computeVertexNormals(); } return g.toNonIndexed(); })();
+    const paved = [ring(58.5, 62.5, 0.02), main, ring(29.5, 33.5, RU.TIER1.y + 0.02), road].map((g) => colourOf(metreUV(g.index ? g.toNonIndexed() : g, 3), 0.88));
+    const ni = (g) => (g.index ? g.toNonIndexed() : g); const grass = colourOf(metreUV(ni(g1), 4)), crown = colourOf(metreUV(ni(g2), 3), 0.92);
+    const merge = (list) => { const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { const n = list.reduce((a, g) => a + g.attributes[k].array.length, 0), arr = new Float32Array(n); let o = 0; for (const g of list) { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(arr, list[0].attributes[k].itemSize)); } return out; };
+    return { name: 'ruins_terraces_and_streets', meshes: { ground: grass, flag: merge([crown, ...paved]) } };
+  })();
+  const ruinsPlanList = RU.ruinsPlan(outerRun.towers.slice(1, -1));
+  const SCENES = { castle: buildScene('Castle', castlePlan()), village: buildScene('Village', villagePlan()), wilds: buildScene('Wilds', wildsPlan(run.towers), [terrain, run]),
+    ruins: buildScene('Ruins', ruinsPlanList, [ruinsTerrain, outerRun, tier1Run, tier2Run, terraces]) };
   const castle = SCENES.castle.grp;
   // a lane of flagstones from the gate to the back of the village
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 30).rotateX(-Math.PI / 2), road.material);
@@ -278,6 +319,54 @@ export function startViewer(el) {
       parent.add(lan); dirty = 3;
     });
   }
+  // ---- the Lantern Tree: his three lanterns hung under the giant dead tree's branches.
+  // Each lantern kind is drawn as instances (one draw per part, however many hang); every third one carries a real light.
+  const LANTERN_KINDS = [
+    { b64: FAIRE_LANTERN, hang: [0, 0, 0], glow: [0, -0.2567, 0], color: 0xfef2ae },
+    { b64: SIGNAL_LANTERN, hang: [0.0019, 0.3537, 0], glow: [0, 0.1125, 0], color: 0xef94f8 },
+    { b64: FOXFIRE_LANTERN, hang: [0, 0, 0], glow: [0.0019, -0.1895, 0], color: 0x9fee6e },
+  ];
+  const parseGLB = (b64) => new Promise((res) => { const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer; new GLTFLoader().parse(bin, '', (g) => res(g.scene), () => res(null)); });
+  const treeM = new THREE.Matrix4().compose(new THREE.Vector3(RU.TREE.x, RU.TREE.y, RU.TREE.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), RU.TREE.r), new THREE.Vector3(RU.TREE.s, RU.TREE.s, RU.TREE.s));
+  const hangs = (() => {
+    const g = built.tree_dead.meshes.beam, pos = g.attributes.position, nor = g.attributes.normal, cand = [], v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(treeM);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(treeM); n.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+      const up = v.y - RU.TREE.y, out = Math.hypot(v.x - RU.TREE.x, v.z - RU.TREE.z);
+      if (n.y < -0.6 && up > 16 && up < 50 && out > 6) cand.push(v.clone());
+    }
+    let a = 99; const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const pick = []; for (const c of cand) { if (pick.length >= 30) break; if (pick.every((q) => q.distanceTo(c) > 3.4)) pick.push(c); }
+    return pick;
+  })();
+  const lanternTree = { count: hangs.length, lights: 0, tris: 0 }, halo = { pos: [], col: [] };
+  // near and far: the full lanterns (12,000+ triangles each) are drawn only when the camera is within 80 m of the tree;
+  // from further away only their glow shows
+  const treeMid = new THREE.Vector3(RU.TREE.x, RU.TREE.y + 30, RU.TREE.z);
+  const lanternLod = () => { if (current !== 'ruins') return; const near = camera.position.distanceTo(treeMid) < 80;
+    for (const o of SCENES.ruins.grp.children) if (o.isInstancedMesh && o.name.startsWith('lantern_')) o.visible = near; };
+  Promise.all(LANTERN_KINDS.map((k) => parseGLB(k.b64))).then((scenes) => {
+    LANTERN_KINDS.forEach((K, ki) => {
+      const L = scenes[ki]; if (!L) return; L.updateMatrixWorld(true);
+      const mine = hangs.map((h, i) => ({ h, i })).filter(({ i }) => i % 3 === ki);
+      const mats = mine.map(({ h, i }) => new THREE.Matrix4().makeTranslation(h.x, h.y - 0.04, h.z).multiply(new THREE.Matrix4().makeRotationY(i * 2.39)).multiply(new THREE.Matrix4().makeTranslation(-K.hang[0], -K.hang[1], -K.hang[2])));
+      L.traverse((o) => { if (!o.isMesh) return;
+        const im = new THREE.InstancedMesh(o.geometry, o.material, mats.length); im.name = `lantern_${ki}`;
+        mats.forEach((m, j) => im.setMatrixAt(j, m.clone().multiply(o.matrixWorld)));
+        im.computeBoundingSphere(); SCENES.ruins.grp.add(im); lanternTree.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * mats.length; });
+      mine.forEach(({ i }, j) => { const g0 = new THREE.Vector3(...K.glow).applyMatrix4(mats[j]); halo.pos.push(g0.x, g0.y, g0.z); const c = new THREE.Color(K.color); halo.col.push(c.r * 2.2, c.g * 2.2, c.b * 2.2); });
+      mine.forEach(({ i }, j) => { if (i % 2) return; const gl = new THREE.Vector3(...K.glow).applyMatrix4(mats[j]); const pl = new THREE.PointLight(K.color, 26, 15, 2); pl.position.copy(gl); SCENES.ruins.grp.add(pl); lanternTree.lights++; });
+    });
+    // a soft glow round every lantern, so the tree reads as lit from across the valley (one draw for all of them)
+    const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'), gr = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(halo.pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(halo.col, 3));
+    const hp = new THREE.Points(hg, new THREE.PointsMaterial({ size: 3.0, map: new THREE.CanvasTexture(gc), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    hp.name = 'lantern_halos'; SCENES.ruins.grp.add(hp);
+    SCENES.ruins.tris += lanternTree.tris; window.__lodReady = true; dirty = 3;
+  });
+  window.__waitLod = true;
   for (const S of Object.values(SCENES)) for (const p of S.plan) if (p.piece === 'hut_farm') hangLantern(S.grp, new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(1, 1, 1)));
   // ---- the shelf: one piece at a time, on its own
   const shelf = new THREE.Group(); shelf.visible = false; scene.add(shelf);
@@ -295,7 +384,7 @@ export function startViewer(el) {
     if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; }
     for (const [k, S] of Object.entries(SCENES)) S.grp.visible = k === m;
     road.visible = yard.visible = m === 'castle' || m === 'village'; shelf.visible = m === 'shelf';
-    ground.position.y = m === 'wilds' ? -0.06 : 0; placeKey(m === 'wilds'); dirty = 3;
+    ground.position.y = m === 'wilds' || m === 'ruins' ? -0.06 : 0; placeKey(m === 'wilds' || m === 'ruins'); dirty = 3;
   }
 
   const composer = new EffectComposer(renderer);
@@ -332,17 +421,20 @@ export function startViewer(el) {
   { const pts = wallPoints(), A = pts[6], B = pts[7]; SPOTS.hillwall = [A.x + 0.3, A.y + STD.walk + 0.1, A.z, face(A.x, A.z, B.x, B.z)]; }
   { const t = run.towers[1], gx = t.x + 7 * Math.sin(t.r + Math.PI), gz = t.z + 7 * Math.cos(t.r + Math.PI); SPOTS.htower = [gx, groundAt(gx, gz), gz, face(gx, gz, t.x, t.z)]; }
   { const pts = wallPoints(), P = pts[3]; SPOTS.woods = [P.x + 4, groundAt(P.x + 4, P.z - 24), P.z - 24, face(P.x + 4, P.z - 24, P.x, P.z)]; }
+  { const f = (x, y, z, tx, tz) => [x, y, z, face(x, z, tx, tz)];
+    SPOTS.rgate = f(0, RU.ground(0, 96), 96, 0, 60); SPOTS.rtown = f(-52, 0, 30, -60, 6); SPOTS.rstair = f(0, 0, 56, 0, 40);
+    SPOTS.rterrace = f(-12, RU.TIER1.y, 29, 20, 26); SPOTS.rtree = f(24, RU.TIER1.y, -6, RU.TREE.x, RU.TREE.z); SPOTS.rcrown = f(0, RU.TIER2.y, 17, 0, 0); }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
     if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
-    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : 'three');
+    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : 'three');
     dirty = 3;
   }
   function frame() {
     requestAnimationFrame(frame);
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (walking) { walker.update(dt); composer.render(); return; }
-    controls.update(); if (dirty > 0) { composer.render(); dirty--; }
+    if (walking) { walker.update(dt); lanternLod(); composer.render(); return; }
+    controls.update(); if (dirty > 0) { lanternLod(); composer.render(); dirty--; }
   }
   setMode('castle'); setView('three'); frame();
   let saved = 'dusk'; try { saved = localStorage.getItem('ruinkit.preset') || 'dusk'; } catch (e) {}
@@ -363,11 +455,14 @@ export function startViewer(el) {
     const instGroup = (S, nm) => { const c = new THREE.Group(); c.name = nm;
     for (const im of S.grp.children) {
       if (im.isMesh && !im.isInstancedMesh) { const k = im.name.split('__')[1]; const j = new THREE.Mesh(im.geometry, pm(k)); j.name = im.name; c.add(j); continue; }
-      if (!im.isInstancedMesh) continue; const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
+      if (!im.isInstancedMesh || im.name.startsWith('lantern_')) continue; const k = im.name.split('__')[1]; const j = new THREE.InstancedMesh(im.geometry, pm(k), im.count); j.name = im.name; for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); j.setMatrixAt(i, m); } c.add(j); }
     return c; };
     out.castle = await glb(instGroup(SCENES.castle, 'RuinKit_Castle'));
     out.village = await glb(instGroup(SCENES.village, 'RuinKit_Village'));
     out.wilds = await glb(instGroup(SCENES.wilds, 'RuinKit_Wilds'));
+    out.ruins = await glb(instGroup(SCENES.ruins, 'RuinKit_FallenCrown'));
+    out.ruinsLayout = { pieces: SCENES.ruins.plan.map((p) => ({ piece: p.piece, x: +p.x.toFixed(2), y: +(p.y || 0).toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
+      lanterns: hangs.map((h, i) => ({ kind: ['n1-p3-faire-lantern', 'u1-p3-signal-lantern', 'u5-p3-foxfire-lantern'][i % 3], hang: [+h.x.toFixed(3), +(h.y - 0.04).toFixed(3), +h.z.toFixed(3)], rotY_deg: Math.round(i * 2.39 / D) % 360, light: i % 2 === 0 })) };
     out.wildsLayout = { pieces: SCENES.wilds.plan.map((p) => ({ piece: p.piece, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), rotY_deg: Math.round(p.r / D), scale: +(p.s || 1).toFixed(2) })),
       wall_run_points: wallPoints().map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), tower: !!p.tower })), ruined_stretches: [6, 11] };
     out.villageLayout = villagePlan().map((p) => ({ piece: p.piece, x: p.x, y: 0, z: p.z, rotY_deg: Math.round(p.r / D) }));
@@ -376,9 +471,9 @@ export function startViewer(el) {
     return out;
   }
   const sceneStats = (k) => ({ tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used });
-  const stats = { buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
+  const stats = { lanternTree, buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
-    get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); composer.render(); },
+    RU, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
+    get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); lanternLod(); composer.render(); },
   };
 }

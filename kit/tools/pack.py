@@ -23,7 +23,7 @@ tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst))
 print('game pack', len(out), 'images', round(tot / 1024), 'KB')
 
 # real props from his item repo (kept in props/), embedded for the viewer
-props = {'FAIRE_LANTERN': 'n1-p3-faire-lantern.glb'}
+props = {'FAIRE_LANTERN': 'n1-p3-faire-lantern.glb', 'SIGNAL_LANTERN': 'u1-p3-signal-lantern.glb', 'FOXFIRE_LANTERN': 'u5-p3-foxfire-lantern.glb'}
 with open(os.path.join(root, 'src/props_data.js'), 'w') as f:
     for k, fn in props.items():
         f.write(f'export const {k} = "' + base64.b64encode(open(os.path.join(root, 'props', fn), 'rb').read()).decode() + '";\n')
