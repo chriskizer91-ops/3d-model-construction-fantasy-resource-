@@ -48,6 +48,46 @@ never shows a gap, and round piers fill each joint. Points marked `tower` leave 
 `tower_footing` there). `ruins: [i]` breaks stretch i open. Your games are three.js like the viewer, so they can call it
 directly. The Wilds scene's 224 m wall is built this way; its points are in `models/wilds_layout.json`.
 
+## The corrupted giants and the Corrupted Old Growth (forest map)
+
+Giant versions of what grows where the corruption is deepest in his games (Eleven Altars and Altars of Thariea, whose
+`curseAt` look is near-black ground, magenta veins of light (1.0, 0.12, 0.9) and purple plants). Built in
+`src/blight.js`, each with a near and a far version; the corruption keeps its own colours in every colour preset.
+
+| Piece | What it is | Size | Triangles near / far |
+|---|---|---|---|
+| `blight_giant` | Corrupted blossom giant: black twisted limbs, a domed crown of glowing purple-pink blossom, magenta veins up the trunk | 44 m tall, 46 m across | 50,396 / 10,013 |
+| `blight_weeping` | Weeping version: limbs arch and bow, strands of blossom hang from every end | 41 m tall, 52 m across | 51,450 / 10,173 |
+| `blight_heart` | The Heart: the biggest corrupted giant, crystals breaking out round its foot (the map uses it at 1.5 times: 79 m) | 53 m | 74,326 / 16,059 |
+| `blight_snag` | Corrupted dead giant: black, split, glowing cracks, crystals at its foot | 42 m | 10,281 / 1,190 |
+| `giant_mushroom` | Pale stalk with a skirt, purple cap with glowing cyan spots, violet glowing gills underneath (radial ridges, dark by the stalk, bright at the rim) | 31 m tall, cap 26 m across | 4,260 / 504 |
+| `giant_mushroom_cluster` | Three mushrooms of 18, 11 and 7 m leaning apart, crystals beside them | 23 m | 12,996 / 1,584 |
+| `blight_crystals` | Magenta crystal spires breaking out of the ground | 21 m | 756 / 216 |
+
+New texture: **blossom cards** (`textures_master/blossom_cards.png`, game copy 512 px): two round sprays of five-petal
+blossom (pink, violet) and one long weeping cascade; the blossom glows from its own colours. New materials `blossom`,
+`blossomCore`, `glowBlight`, `gills`, `crystal`, `shroomCap`, `flesh` have fixed colours, like the banner.
+
+**The Corrupted Old Growth** (`src/blightwood.js`; the viewer now opens on it): 420 m, the corruption deepest at
+the Heart in the middle and fading out toward the edges. At the edges the old growth is still itself (redwoods, oaks,
+dead giants); going in come blackened snags with glowing cracks, then the glowing blossom giants, weeping giants,
+giant mushrooms and crystals. 16 veins of light spread out from the Heart across the ground and branch (80 strands in all); 1,165 motes
+of light drift, thickest near the Heart; the ground goes near-black toward the middle; an old path, half swallowed,
+leads in from the south. 136 giants and 260 smaller trees (living near the edges, dead going in, none near the Heart).
+
+| Measured (viewer, 1280 × 800, per frame, shadows included) | Draws | Triangles drawn | Giants near / far |
+|---|---|---|---|
+| ¾ view | 99 | 1.21 million | 1 / 135 |
+| On the path in | 126 | 1.52 million | 15 / 121 |
+| In the deep, facing the Heart | 148 | 2.29 million | 43 / 93 |
+
+The corrupted giants swap to their far versions at 120 m (their blossom makes them heavier than the old growth's,
+which swap at 160 m). All 136 giants in full would be 2.54 million triangles on their own.
+
+Walk test (`tools/walktest_blight.py`): feet within 0.02 m of the path from the edge (corruption 0) to under the
+Heart's crown (corruption 1), passing corruption 0.11 at 160 m, 0.59 at 120 m and 0.96 at 80 m; at the Heart's foot;
+under a 25 m giant mushroom's cap.
+
 ## Giant trees and the Old Growth (forest map)
 
 Giants are kit pieces built in code (`src/giants.js`), every one taller than the great hall (17.9 m). Each has a
@@ -71,7 +111,7 @@ New shared textures (`textures_master/` 1024 px, game pack 512 px): **bark** (de
 lichen; each kind tints it: redwood red-brown, sequoia cinnamon, oak grey-brown, dead wood bleached) and **leaf cards**
 (two broadleaf sprays, two flat needle fronds). New materials `bark`, `leaves`, `canopy` have a grade in every preset.
 
-**The Old Growth** (`src/forest.js`, the viewer now opens on it): 420 m of forest floor, an old flagstone path from
+**The Old Growth** (`src/forest.js`): 420 m of forest floor, an old flagstone path from
 the south winding to a clearing where the Elder stands beside the hollow stump. 104 giants (32 redwoods, 23 twin-tops,
 2 sequoias, 7 domed oaks, 3 spreading oaks, 9 dead oaks, 22 snags, 5 fallen, the stump) and 300 ordinary trees
 growing under them as saplings, plus a ruined cottage by the path.
@@ -164,6 +204,7 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 | `models/RuinKit_AllPieces.glb` | Every piece in a row, textures included (one file to drop into Blender) |
 | `models/RuinKit_Castle_demo.glb` | The assembled castle, textures included, pieces stored once and placed as copies: **2.6 MB** |
 | `models/RuinKit_Wilds_demo.glb` | The Wilds: 320 m of rolling hills, a 224 m wall that follows them with three towers and two breaches, 190 trees, the farmstead and the witch's hut: **4.3 MB** |
+| `models/RuinKit_CorruptedOldGrowth_demo.glb` | The Corrupted Old Growth seen from the Heart (near giants in full, far ones light). Every piece, the path and the ground veins in `models/corrupted_old_growth_layout.json` |
 | `models/RuinKit_OldGrowth_demo.glb` | The Old Growth forest seen from its clearing (giants near it in full, far ones light): **9.3 MB**. Every piece and the path in `models/old_growth_layout.json` |
 | `models/RuinKit_FallenCrown_demo.glb` | The Fallen Crown: the ruined hill-city with three wall rings, 48 houses, the Lantern Tree, 230 trees: **6.4 MB**. Layout and lantern points in `models/fallen_crown_layout.json` |
 | `models/RuinKit_Village_demo.glb` | The walled village: gatehouse, 136 m of long wall, four corner towers, 12 huts: **3.0 MB** |
@@ -186,6 +227,8 @@ python3 tools/walktest_wilds.py    # walk test: farm cottage, witch's hut steps,
 python3 tools/walktest_ruins.py    # walk test: the Fallen Crown, road to gate, both terrace stairs, into the great hall
 python3 tools/walktest_forest.py   # walk test: the Old Growth path, into the snag and the stump, walls from behind
 python3 tools/make_giant_textures.py  # bark and leaf-card textures for the giants
+python3 tools/make_blight_textures.py # blossom cards for the corrupted giants
+python3 tools/walktest_blight.py   # walk test: the Corrupted Old Growth, edge to the Heart
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

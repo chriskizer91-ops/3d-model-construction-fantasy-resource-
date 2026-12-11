@@ -17,7 +17,7 @@ with sync_playwright() as p:
 
 MAPS = {'stone': 'stone_wall', 'stoneIn': 'stone_wall_inside', 'dressed': 'stone_wall', 'flag': 'flagstones', 'rubble': 'rubble', 'wood': 'wood_planks',
         'beam': 'wood_beam', 'iron': 'iron', 'ground': 'ground_moss', 'thatch': 'thatch', 'ivy': 'ivy_cards', 'banner': 'banner', 'bark': 'bark', 'leaves': 'leaf_cards'}
-CARDS = {'ivy': 'ivy_cards.png', 'banner': 'banner.png', 'leaves': 'leaf_cards.png'}
+CARDS = {'ivy': 'ivy_cards.png', 'banner': 'banner.png', 'leaves': 'leaf_cards.png', 'blossom': 'blossom_cards.png'}
 TINT = {'dressed': [1.42, 1.36, 1.38, 1]}
 FACTORS = {'thatch': (0, 1), 'stone': (0, .95), 'stoneIn': (0, .95), 'dressed': (0, .85), 'flag': (0, .95), 'rubble': (0, 1), 'wood': (0, .85), 'beam': (0, .85), 'bark': (0, .95), 'iron': (.7, .55), 'gold': (.8, .4), 'glow': (0, 1)}
 def files_for(mat):
@@ -50,7 +50,13 @@ def wire(path, mode, texdir_rel='../textures/'):
         if k == 'glow': m.emissiveFactor = [1, 0.48, 0.17]; pbr.baseColorFactor = [1, 0.6, 0.3, 1]
         GL = {'glowWitch': [0.76, 0.26, 1.0], 'glowBrew': [0.32, 1.0, 0.39], 'glowMush': [0.24, 0.83, 1.0]}
         if k in GL: m.emissiveFactor = GL[k]; pbr.baseColorFactor = GL[k] + [1]
-        if k in ('foliage', 'thatch', 'bark'): m.doubleSided = True
+        if k in ('foliage', 'thatch', 'bark', 'shroomCap', 'flesh'): m.doubleSided = True
+        # the corruption: fixed colours and glow, the same in every preset
+        CORR = {'glowBlight': ([1.0, 0.1, 0.88], [1.0, 0.1, 0.88]), 'gills': ([0.5, 0.17, 1.0], [0.5, 0.17, 1.0]), 'crystal': ([0.75, 0.38, 0.88], [0.55, 0.05, 0.6]),
+                'blossomCore': ([0.23, 0.06, 0.28], [0.05, 0.0, 0.07]), 'shroomCap': ([0.54, 0.23, 0.66], None), 'flesh': ([0.89, 0.83, 0.93], None)}
+        if k in CORR: pbr.baseColorFactor = CORR[k][0] + [1]; m.emissiveFactor = CORR[k][1] or [0, 0, 0]
+        if k == 'crystal': pbr.roughnessFactor, pbr.metallicFactor = 0.18, 0.15
+        if k == 'blossom': m.emissiveTexture = TextureInfo(index=pbr.baseColorTexture.index); m.emissiveFactor = [0.42, 0.42, 0.42]
         if k in CARDS: m.alphaMode, m.alphaCutoff, m.doubleSided = 'MASK', 0.45, True
         if k == 'thatch': m.doubleSided = True
     if mode == 'embed': g.buffers[0].byteLength = len(blob); g.set_binary_blob(blob)
@@ -66,13 +72,14 @@ subprocess.run(['python3', ROOT + '/tools/export_presets.py', OUT], check=True)
 sizes = {}
 for k, b64 in data['pieces'].items():
     f = f'{OUT}/pieces/{k}.glb'; open(f, 'wb').write(base64.b64decode(b64)); shrink(f); wire(f, 'external'); sizes[k] = os.path.getsize(f)
-for k in ['all', 'castle', 'village', 'wilds', 'ruins', 'forest']:
-    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb', 'ruins': 'RuinKit_FallenCrown_demo.glb', 'forest': 'RuinKit_OldGrowth_demo.glb'}[k]
+for k in ['all', 'castle', 'village', 'wilds', 'ruins', 'forest', 'blight']:
+    f = f'{OUT}/' + {'all': 'RuinKit_AllPieces.glb', 'castle': 'RuinKit_Castle_demo.glb', 'village': 'RuinKit_Village_demo.glb', 'wilds': 'RuinKit_Wilds_demo.glb', 'ruins': 'RuinKit_FallenCrown_demo.glb', 'forest': 'RuinKit_OldGrowth_demo.glb', 'blight': 'RuinKit_CorruptedOldGrowth_demo.glb'}[k]
     open(f, 'wb').write(base64.b64decode(data[k])); shrink(f); wire(f, 'embed'); sizes[os.path.basename(f)] = os.path.getsize(f)
 json.dump({'layout': data['layout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/castle_layout.json', 'w'), indent=1)
 json.dump(data['wildsLayout'], open(f'{OUT}/wilds_layout.json', 'w'), indent=1)
 json.dump(data['ruinsLayout'], open(f'{OUT}/fallen_crown_layout.json', 'w'), indent=1)
 json.dump(data['forestLayout'], open(f'{OUT}/old_growth_layout.json', 'w'), indent=1)
+json.dump(data['blightLayout'], open(f'{OUT}/corrupted_old_growth_layout.json', 'w'), indent=1)
 json.dump({'layout': data['villageLayout'], 'snaps': data['snaps'], 'grid_m': 1, 'wall_walk_m': 9.0}, open(f'{OUT}/village_layout.json', 'w'), indent=1)
 tex = sum(os.path.getsize(f'{OUT}/textures/{f}') for f in os.listdir(OUT + '/textures'))
 print(json.dumps({k: round(v / 1024, 1) for k, v in sizes.items()}, indent=0)); print('shared textures KB', round(tex / 1024))

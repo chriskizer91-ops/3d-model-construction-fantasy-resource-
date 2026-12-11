@@ -85,13 +85,13 @@ const segFor = (rad, near) => near ? Math.max(5, Math.min(14, Math.round(rad * 1
 // ---- leafy ends: a solid core blob plus cut-out sprays around it. kind: 'broad' or 'needle'
 function leafCluster(K, r, c, R, kind, near, cards = 7) {
   // the core: a lumpy ball with soft (round) shading, so it reads as shadowed leaves inside the crown, not as a rock
-  const core = new THREE.IcosahedronGeometry(R * (kind === 'needle' ? 0.4 : 0.58), 1);
+  const core = new THREE.IcosahedronGeometry(R * (kind === 'needle' ? 0.4 : kind === 'blossom' ? 0.42 : 0.58), 1);
   const p = core.attributes.position, nr = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const v = V3(p.getX(i), p.getY(i), p.getZ(i)), n = v.clone().normalize(); const k = 0.82 + 0.36 * hash3(Math.round(v.x * 9), Math.round(v.y * 9), Math.round(v.z * 9));
     p.setXYZ(i, c.x + v.x * k, c.y + v.y * k * (kind === 'needle' ? 0.55 : 0.75), c.z + v.z * k); nr.set([n.x, n.y * 0.8 + 0.2, n.z], i * 3); }
   core.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); core.deleteAttribute('uv');
-  K.addRaw(kind === 'needle' ? 'needles' : 'canopy', core);
-  const cell = kind === 'needle' ? 0.5 : 0, n = near ? cards : Math.max(2, Math.round(cards / 2.5));
+  K.addRaw(kind === 'needle' ? 'needles' : kind === 'blossom' ? 'blossomCore' : 'canopy', core);
+  const cell = kind === 'needle' ? 0.5 : 0, n = near ? cards : Math.max(2, Math.round(cards / 2.5)), cardMat = kind === 'blossom' ? 'blossom' : 'leaves';
   for (let k = 0; k < n; k++) {
     let u = V3(r() * 2 - 1, r() * 1.4 - 0.35, r() * 2 - 1); if (u.lengthSq() < 0.01) u.set(0, 1, 0); u.normalize();
     const ctr = c.clone().addScaledVector(u, R * 0.6), s = R * (near ? 1.3 : 1.7) * (0.85 + r() * 0.3);
@@ -101,7 +101,7 @@ function leafCluster(K, r, c, R, kind, near, cards = 7) {
     const h = s / 2, P0 = ctr.clone().addScaledVector(side, -h).addScaledVector(upv, -h), P1 = ctr.clone().addScaledVector(side, h).addScaledVector(upv, -h);
     const P2 = ctr.clone().addScaledVector(side, h).addScaledVector(upv, h), P3 = ctr.clone().addScaledVector(side, -h).addScaledVector(upv, h);
     const v0 = r() < 0.5 ? 0 : 0.5;
-    K.card('leaves', [P0.toArray(), P1.toArray(), P2.toArray(), P3.toArray()], [[cell, v0], [cell + 0.5, v0], [cell + 0.5, v0 + 0.5], [cell, v0 + 0.5]]);
+    K.card(cardMat, [P0.toArray(), P1.toArray(), P2.toArray(), P3.toArray()], [[cell, v0], [cell + 0.5, v0], [cell + 0.5, v0 + 0.5], [cell, v0 + 0.5]]);
   }
 }
 
@@ -110,7 +110,7 @@ function leafCluster(K, r, c, R, kind, near, cards = 7) {
 const KINDS = {
   oak: { tint: [0.92, 0.86, 0.78], moss: 0.55 }, redwood: { tint: [1.16, 0.74, 0.56], moss: 0.35 }, sequoia: { tint: [1.3, 0.72, 0.48], moss: 0.25 },
   deadoak: { tint: [1.05, 1.02, 0.98], moss: 0.3, bleach: 0.45 }, snag: { tint: [1.0, 0.86, 0.76], moss: 0.3, bleach: 0.3 },
-  log: { tint: [0.9, 0.8, 0.7], moss: 0.9 }, stump: { tint: [1.08, 0.76, 0.6], moss: 0.7, inner: 0.6 },
+  log: { tint: [0.9, 0.8, 0.7], moss: 0.9 }, blight: { tint: [0.42, 0.28, 0.5], moss: 0.12 }, blightDead: { tint: [0.3, 0.24, 0.36], moss: 0.05 }, stump: { tint: [1.08, 0.76, 0.6], moss: 0.7, inner: 0.6 },
 };
 function colourBark(mesh, kind, hollow) {
   const K = KINDS[kind], pos = mesh.attributes.position, nor = mesh.attributes.normal, col = mesh.attributes.color;
@@ -136,7 +136,8 @@ function finish(K, kind, near, seed, opts = {}) {
   const B = K.finish(seed);
   if (B.meshes.bark) colourBark(B.meshes.bark, kind, opts.hollow);
   for (const m of ['canopy', 'needles']) if (B.meshes[m]) { const c = B.meshes[m].attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.55, c.getY(i) * 0.6, c.getZ(i) * 0.55); }
-  if (near && B.meshes.bark) B.collide = collisionShell(B.meshes.bark, opts.collideY || 9);
+  const cm = B.meshes[opts.collideMat || 'bark'];
+  if (near && cm) B.collide = collisionShell(cm, opts.collideY || 9);
   B.giant = { kind, near, height: opts.height, far: opts.far || null };
   return B;
 }
@@ -154,6 +155,7 @@ function flaredTrunk(K, r0, near, H, rBase, rTop, flare, lobes, lean, seed) {
   const prof = (th, i) => { const h = P[i].p.y; const lobe = Math.pow(Math.max(0, Math.cos(lobes * th + ph + 0.4 * Math.sin(3 * th))), 3);
     return 1 + 0.42 * Math.exp(-Math.max(0, h) / 3.2) * lobe - 0.12 * Math.exp(-Math.max(0, h) / 3.2) + 0.05 * (vnoise(th * 2.2, h * 0.35, seed) - 0.5); };
   tube(K, 'bark', P, near ? 30 : 10, { prof, rRef: rBase, capStart: false, capEnd: true });
+  P.prof = prof;
   // surface roots running out from the buttresses and diving into the ground
   if (near) for (let k = 0; k < lobes; k++) {
     const a = (k / lobes) * Math.PI * 2 - ph / lobes, d = V3(Math.cos(a), 0, Math.sin(a)), r = rng(seed * 7 + k);
@@ -398,3 +400,5 @@ export const GIANTS = {
 };
 export const GIANT_PIECES = {};
 for (const [k, f] of Object.entries(GIANTS)) { GIANT_PIECES[k] = () => { const B = f(true); B.name = k; return B; }; GIANT_PIECES[k + '_far'] = () => { const B = f(false); B.name = k + '_far'; return B; }; }
+
+export { tube, limbPath, thin, segFor, leafCluster, flaredTrunk, finish, rng, vnoise, hash3, V3, UP };

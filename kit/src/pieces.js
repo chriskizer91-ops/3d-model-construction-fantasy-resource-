@@ -823,8 +823,9 @@ export function hutWitch() {
 }
 
 import { GIANT_PIECES } from './giants.js';
+import { BLIGHT_PIECES } from './blight.js';
 export const PIECES = {
-  ...GIANT_PIECES,
+  ...GIANT_PIECES, ...BLIGHT_PIECES,
   wall_4m: () => wallStraight(4), wall_8m: () => wallStraight(8), wall_broken_8m: () => wallStraight(8, { ruin: true }),
   wall_16m: () => wallStraight(16, { stairs: [2.4], buttress: true }),
   wall_24m: () => wallStraight(24, { stairs: [3.0], posterns: [19], buttress: true }),

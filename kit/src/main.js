@@ -35,7 +35,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="note"></div>
 </div>`);
 
-const NICE = { giant_oak: 'Giant oak', giant_oak_wide: 'Giant oak (wide)', giant_redwood: 'Giant redwood', giant_redwood_twin: 'Giant redwood (twin top)', giant_sequoia: 'Giant sequoia', giant_dead_oak: 'Giant dead oak', giant_snag: 'Giant snag (walk-in hollow)', giant_stump: 'Hollow stump (walk-in)', giant_fallen: 'Fallen giant', hut_farm: 'Farmstead', hut_witch: "Witch's hut", tree_oak: 'Oak', tree_pine: 'Pine', tree_dead: 'Dead tree', wall_slope_16m_up2m: 'Slope wall +2 m', wall_slope_16m_up4m: 'Slope wall +4 m', wall_joint_pier: 'Wall joint', tower_footing: 'Tower footing', wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
+const NICE = { giant_oak: 'Giant oak', giant_oak_wide: 'Giant oak (wide)', giant_redwood: 'Giant redwood', giant_redwood_twin: 'Giant redwood (twin top)', giant_sequoia: 'Giant sequoia', blight_giant: 'Corrupted blossom giant', blight_weeping: 'Corrupted weeping giant', blight_heart: 'The Heart (corrupted)', blight_snag: 'Corrupted dead giant', giant_mushroom: 'Giant mushroom', giant_mushroom_cluster: 'Giant mushroom cluster', blight_crystals: 'Corruption crystals', giant_dead_oak: 'Giant dead oak', giant_snag: 'Giant snag (walk-in hollow)', giant_stump: 'Hollow stump (walk-in)', giant_fallen: 'Fallen giant', hut_farm: 'Farmstead', hut_witch: "Witch's hut", tree_oak: 'Oak', tree_pine: 'Pine', tree_dead: 'Dead tree', wall_slope_16m_up2m: 'Slope wall +2 m', wall_slope_16m_up4m: 'Slope wall +4 m', wall_joint_pier: 'Wall joint', tower_footing: 'Tower footing', wall_4m: 'Wall 4 m', wall_8m: 'Wall 8 m', wall_16m: 'Wall 16 m', wall_24m: 'Wall 24 m', wall_32m: 'Wall 32 m', wall_ruin_24m: 'Ruined wall 24 m', wall_end_ruin: 'Wall end (ruin)',
   hut_round: 'Round hut', hut_long: 'Cottage', hut_ruin: 'Ruined cottage', wall_broken_8m: 'Broken wall', wall_corner: 'Wall corner', tower: 'Tower', tower_corner: 'Corner tower',
   tower_ruin: 'Ruined tower', gate_block: 'Gate block', keep_great_hall: 'Keep (great hall)', prop_banner: 'Banner' };
 
@@ -71,6 +71,12 @@ setTimeout(() => {
       V.setView('wthree');
       note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
     }
+    function blight() {
+      V.setWalk(false); V.setMode('blight'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['bthree', '¾'], ['bpath', 'The path in'], ['bdeep', 'Going deeper'], ['bheart', 'The Heart'], ['bunder', 'Under the Heart'], ['bbird', 'From above']], (k) => V.setView(k));
+      V.setView('bthree'); const st = V.stats.scene('blight');
+      note.textContent = `The Corrupted Old Growth: the corruption deepens toward the Heart. ${st.copies} things, ${V.SCENES.blight.motes} motes of light.`;
+    }
     function forest() {
       V.setWalk(false); V.setMode('forest'); walkUI(false); panel.style.display = 'none';
       chips(sub, [['fthree', '¾'], ['fpath', 'The path'], ['fsnag', 'Snag'], ['fclear', 'Clearing'], ['felder', 'The Elder'], ['fbird', 'From above']], (k) => V.setView(k));
@@ -103,6 +109,8 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
+      if (V.current === 'blight') { chips(sub, [['bpath', 'The path in'], ['bturn', 'Where it turns'], ['bdeep', 'The deep'], ['bheart', 'Before the Heart']], (k) => V.setWalk(true, k)); V.setWalk(true, 'bpath');
+        note.textContent = 'You are 2 m tall. Follow the old path in; the corruption deepens as you go.'; return; }
       if (V.current === 'forest') { chips(sub, [['fpath', 'The path'], ['fsnag', 'By the snag'], ['finsnag', 'Inside the snag'], ['fclear', 'The clearing'], ['fstump', 'By the stump'], ['finstump', 'Inside the stump'], ['ffallen', 'Fallen giant']], (k) => V.setWalk(true, k)); V.setWalk(true, 'fpath');
         note.textContent = 'You are 2 m tall. Walk the old path north to the clearing; the snag and the stump have doorways you can walk through.'; return; }
       if (V.current === 'ruins') { chips(sub, [['rgate', 'Road to the gate'], ['rtown', 'Lower town'], ['rstair', 'Terrace stair'], ['rterrace', 'Middle terrace'], ['rtree', 'Lantern Tree'], ['rcrown', 'The crown']], (k) => V.setWalk(true, k)); V.setWalk(true, 'rgate');
@@ -122,13 +130,13 @@ setTimeout(() => {
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
+      ({ blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
-    forest();
+    blight();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });
