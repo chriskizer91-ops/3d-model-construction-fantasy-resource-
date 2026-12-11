@@ -163,6 +163,426 @@
   }
  ],
  "snaps": {
+  "giant_oak": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground; set it on the ground)"
+   }
+  ],
+  "giant_oak_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground; set it on the ground)"
+   }
+  ],
+  "giant_oak_wide": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground; set it on the ground)"
+   }
+  ],
+  "giant_oak_wide_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground; set it on the ground)"
+   }
+  ],
+  "giant_redwood": [],
+  "giant_redwood_far": [],
+  "giant_redwood_twin": [],
+  "giant_redwood_twin_far": [],
+  "giant_sequoia": [],
+  "giant_sequoia_far": [],
+  "giant_dead_oak": [],
+  "giant_dead_oak_far": [],
+  "giant_snag": [
+   {
+    "at": [
+     0,
+     0,
+     5.655416360299362
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "doorway into the fire hollow (1.6 m wide, 2.9 m high)"
+   }
+  ],
+  "giant_snag_far": [
+   {
+    "at": [
+     0,
+     0,
+     5.655416360299362
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "doorway into the fire hollow (1.6 m wide, 2.9 m high)"
+   }
+  ],
+  "giant_stump": [
+   {
+    "at": [
+     0,
+     0,
+     6.6
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "doorway into the stump (1.5 m wide, 2.5 m high); the inside is 6.3 m across"
+   }
+  ],
+  "giant_stump_far": [
+   {
+    "at": [
+     0,
+     0,
+     6.6
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "doorway into the stump (1.5 m wide, 2.5 m high); the inside is 6.3 m across"
+   }
+  ],
+  "giant_fallen": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "lies along x on fairly flat ground; root plate at the \u2212x end"
+   }
+  ],
+  "giant_fallen_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "lies along x on fairly flat ground; root plate at the \u2212x end"
+   }
+  ],
+  "blight_giant": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_giant_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_weeping": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_weeping_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_heart": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_heart_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "trunk base (the trunk runs 2 m below the ground)"
+   }
+  ],
+  "blight_snag": [],
+  "blight_snag_far": [],
+  "giant_mushroom": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "stalk base (stalks run 1 m below the ground)"
+   }
+  ],
+  "giant_mushroom_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "stalk base (stalks run 1 m below the ground)"
+   }
+  ],
+  "giant_mushroom_cluster": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "stalk base (stalks run 1 m below the ground)"
+   }
+  ],
+  "giant_mushroom_cluster_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "stalk base (stalks run 1 m below the ground)"
+   }
+  ],
+  "blight_crystals": [],
+  "blight_crystals_far": [],
+  "blight_colossus": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "centre of the crystal mountain (its shards reach about 70 m out)"
+   },
+   {
+    "at": [
+     0,
+     44,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "foot of the trunk, on the crystal plateau"
+   },
+   {
+    "at": [
+     -3.75,
+     0.25,
+     72.88
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "foot of the stair vine (faces +z, toward the path)"
+   },
+   {
+    "at": [
+     -8.75,
+     80,
+     -7.16
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "top landing of the stair vine, where the great limbs part"
+   }
+  ],
+  "blight_colossus_far": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "centre of the crystal mountain (its shards reach about 70 m out)"
+   },
+   {
+    "at": [
+     0,
+     44,
+     0
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "foot of the trunk, on the crystal plateau"
+   },
+   {
+    "at": [
+     -3.75,
+     0.25,
+     72.88
+    ],
+    "facing": [
+     0,
+     0,
+     1
+    ],
+    "kind": "foot of the stair vine (faces +z, toward the path)"
+   },
+   {
+    "at": [
+     -8.75,
+     80,
+     -7.16
+    ],
+    "facing": [
+     0,
+     1,
+     0
+    ],
+    "kind": "top landing of the stair vine, where the great limbs part"
+   }
+  ],
   "wall_4m": [
    {
     "at": [

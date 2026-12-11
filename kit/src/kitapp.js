@@ -33,11 +33,11 @@ const MAT = {
   blossom: { map: 'blossom_cards', alpha: true, glowMap: 0.42 }, blossomCore: { color: 0x3a1048, rough: 0.95, emissive: [0.05, 0.0, 0.07] },
   glowBlight: { glowFixed: [1.6, 0.16, 1.4] }, gills: { glowFixed: [0.95, 0.32, 1.9], vc: true },
   crystal: { color: 0xc060e0, rough: 0.18, metal: 0.15, emissive: [0.55, 0.05, 0.6] },
-  shroomCap: { color: 0x8a3aa8, rough: 0.55, double: true }, flesh: { color: 0xe4d4ee, rough: 0.8, double: true },
+  shroomCap: { color: 0x8a3aa8, rough: 0.55, double: true }, vine: { color: 0x3e2c4a, rough: 0.8 }, flesh: { color: 0xe4d4ee, rough: 0.8, double: true },
   glowWitch: { glowFixed: [2.2, 0.75, 2.9] }, glowBrew: { glowFixed: [0.9, 2.8, 1.1] }, glowMush: { glowFixed: [0.7, 2.4, 2.9] },
 };
 const NOSHADOW = new Set(['glow', 'ivy', 'glowWitch', 'glowBrew', 'glowMush', 'glowBlight', 'gills']);
-const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles', 'leaves', 'canopy', 'blossom', 'blossomCore', 'glowBlight', 'gills', 'shroomCap']);
+const NOCOLLIDE = new Set(['glow', 'ivy', 'banner', 'glowWitch', 'glowBrew', 'glowMush', 'foliage', 'needles', 'leaves', 'canopy', 'blossom', 'blossomCore', 'glowBlight', 'gills', 'shroomCap', 'vine']);
 // the giants' leafy cores take the giants' leaf colour in every preset (not the orchard trees' blossom)
 const GRADE_ALIAS = { canopy: 'leaves' };
 
@@ -170,6 +170,7 @@ const VIEWS = {
   cnear: { p: [CO.pathX(110) - 6, CO.ground(CO.pathX(110), 110) + 3, 110], t: [CO.HEART.x, 95, CO.HEART.z], fov: 70, inside: true },
   cfoot: { p: [CO.pathX(62) + 4, CO.ground(CO.pathX(62), 62) + 2, 62], t: [CO.HEART.x, 70, CO.HEART.z], fov: 78, inside: true },
   cside: { p: [260, 60, 60], t: [CO.HEART.x, 95, CO.HEART.z], fov: 50, inside: true },
+  cvines: { p: [-70, 34, 100], t: [CO.HEART.x, 66, CO.HEART.z], fov: 62, inside: true },
   bthree: { p: [-240, 140, 280], t: [0, 20, -10], fov: 38 }, bbird: { p: [0, 470, 60], t: [0, 0, 0], fov: 42 },
   bpath: { p: [BW.pathX(203), BW.ground(BW.pathX(203), 203) + 2.6, 203], t: [BW.pathX(165), BW.ground(BW.pathX(165), 165) + 16, 165], fov: 60, inside: true },
   bdeep: { p: [BW.pathX(70) + 3, BW.ground(BW.pathX(70), 70) + 3, 70], t: [BW.HEART.x, 26, BW.HEART.z], fov: 64, inside: true },
@@ -536,9 +537,15 @@ export function startViewer(el) {
     for (const [k, [x, z, tx, tz]] of Object.entries(BW.SPOTS)) SPOTS[k] = f(x, BW.ground(x, z), z, tx, tz);
     for (const [k, [x, z, tx, tz]] of Object.entries(CO.SPOTS)) SPOTS[k] = f(x, CO.ground(x, z), z, tx, tz);
     SPOTS.rterrace = f(-12, RU.TIER1.y, 29, 20, 26); SPOTS.rtree = f(24, RU.TIER1.y, -6, RU.TREE.x, RU.TREE.z); SPOTS.rcrown = f(0, RU.TIER2.y, 17, 0, 0); }
+  function stairSpot(spot) {   // the Colossus stair vine: its foot, and its top landing looking out over the valley
+    if (spot !== 'cstair' && spot !== 'ctop') return null;
+    const C = SCENES.colossus.plan[0], S = built.blight_colossus.stair.map(([x, y, z]) => [x + C.x, y + C.y, z + C.z]);
+    if (spot === 'cstair') { const a = S[0], b = S[8]; return [a[0] + (a[0] - b[0]) * 0.4, a[1] - 0.25, a[2] + (a[2] - b[2]) * 0.4, face(a[0], a[2], b[0], b[2])]; }
+    const t = S[S.length - 1], u = S[S.length - 6]; return [t[0], t[1] + 0.05, t[2], face(t[0], t[2], 2 * t[0] - u[0] + (t[0] - C.x) * 0.6, 2 * t[2] - u[2] + (t[2] - C.z) * 0.6)];
+  }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
-    if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
+    if (on) { setMode(current); scene.fog.near = 60; scene.fog.far = 170; camera.fov = 72; camera.near = 0.05; camera.updateProjectionMatrix(); const S = stairSpot(spot) || SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); }
     else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : current === 'blight' ? 'bthree' : current === 'colossus' ? 'cthree' : 'three');
     dirty = 3;
   }

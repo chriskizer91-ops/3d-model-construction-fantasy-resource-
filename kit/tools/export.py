@@ -53,7 +53,7 @@ def wire(path, mode, texdir_rel='../textures/'):
         if k in ('foliage', 'thatch', 'bark', 'shroomCap', 'flesh'): m.doubleSided = True
         # the corruption: fixed colours and glow, the same in every preset
         CORR = {'glowBlight': ([1.0, 0.1, 0.88], [1.0, 0.1, 0.88]), 'gills': ([0.5, 0.17, 1.0], [0.5, 0.17, 1.0]), 'crystal': ([0.75, 0.38, 0.88], [0.55, 0.05, 0.6]),
-                'blossomCore': ([0.23, 0.06, 0.28], [0.05, 0.0, 0.07]), 'shroomCap': ([0.54, 0.23, 0.66], None), 'flesh': ([0.89, 0.83, 0.93], None)}
+                'blossomCore': ([0.23, 0.06, 0.28], [0.05, 0.0, 0.07]), 'shroomCap': ([0.54, 0.23, 0.66], None), 'flesh': ([0.89, 0.83, 0.93], None), 'vine': ([0.24, 0.17, 0.29], None)}
         if k in CORR: pbr.baseColorFactor = CORR[k][0] + [1]; m.emissiveFactor = CORR[k][1] or [0, 0, 0]
         if k == 'crystal': pbr.roughnessFactor, pbr.metallicFactor = 0.18, 0.15
         if k == 'blossom': m.emissiveTexture = TextureInfo(index=pbr.baseColorTexture.index); m.emissiveFactor = [0.42, 0.42, 0.42]

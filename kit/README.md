@@ -67,14 +67,36 @@ versions beyond 260 m here, so the Colossus is drawn whole from anywhere in its 
 
 | Measured (viewer, 1280 × 800, per frame, shadows included) | Draws | Triangles drawn |
 |---|---|---|
-| ¾ view | 84 | 1.04 million |
-| From the path | 108 | 1.69 million |
-| At the foot of the crystal | 108 | 2.51 million |
+| ¾ view | 87 | 1.06 million |
+| From the path | 111 | 1.72 million |
+| At the foot of the crystal | 111 | 2.56 million |
+| The vines | 111 | 2.26 million |
+| Walking, at the foot of the stair vine | 111 | 2.66 million |
+| Walking, on the top landing (80 m up) | 100 | 2.97 million |
 
-Game files: `models/pieces/blight_colossus.glb` 3.3 MB (far version 0.7 MB); the valley `models/RuinKit_Colossus_demo.glb` 15.3 MB.
+Game files (with the vines): `models/pieces/blight_colossus.glb` 4.4 MB (far version 1.5 MB); the valley `models/RuinKit_Colossus_demo.glb` 17.4 MB.
 
 Walk test (`tools/walktest_colossus.py`): feet within 0.06 m of the path over 215 m; walking straight at the trunk
 from the end of the path, the crystal and roots stop you 57 m from it.
+
+### The stair vine and the vines all round it
+
+**The stair vine** is the Colossus's way up. One great vine (2.4 m thick) leaves the ground at the end of the path,
+74 m out from the middle, winds round the crystal mountain onto the plateau at 44 m, then goes once round the trunk to a
+wide landing where the great limbs part, **80 m up**. Its top is grown into **320 dark-wood steps**, each 2.8 m wide,
+0.25 m higher than the last and 0.6 m on from it (an easy climb for a 2 m person). A thin vine runs along the outer side
+as a handrail, tied down by vine posts every few metres, and a small glowing spot sits on the outer edge of every fourth
+step. Where the vine runs high over the mountain, aerial roots hang from it to the ground. Crystal that was in its way
+was left out, and the walking shape has head-room cleared over every step; an unseen edge on each side stops you
+walking off. **Thirty more vines** (0.6 to 1.7 m thick) climb from the ground all round, over the crystal and roots and
+up round the trunk to between 46 and 116 m, hung with glowing blossom.
+
+The Colossus with its vines: near version 119,653 triangles, far version 33,919. The tree was turned so the stair's
+foot faces the path. Walk chips: *Stair vine* (its foot) and *Top of the stair*; view chip: *The vines*.
+
+Climb test (`tools/walktest_colossus.py`, after the path): walked step by step from the foot to the top, 320 steps;
+reached the plateau at 44.0 m above the valley floor and the landing at **80.0 m**; feet never more than 0.25 m (one
+step) off the step being walked to.
 
 ## The corrupted giants and the Corrupted Old Growth (forest map)
 
@@ -258,7 +280,7 @@ python3 tools/walktest_forest.py   # walk test: the Old Growth path, into the sn
 python3 tools/make_giant_textures.py  # bark and leaf-card textures for the giants
 python3 tools/make_blight_textures.py # blossom cards for the corrupted giants
 python3 tools/walktest_blight.py   # walk test: the Corrupted Old Growth, edge to the Heart
-python3 tools/walktest_colossus.py # walk test: the path to the Colossus
+python3 tools/walktest_colossus.py # walk test: the path to the Colossus, then up the stair vine
 python3 tools/export.py          # piece .glb files, castle and village files, a texture folder per colour preset
 python3 tools/presetsheet.py     # renders every preset side by side
 ```

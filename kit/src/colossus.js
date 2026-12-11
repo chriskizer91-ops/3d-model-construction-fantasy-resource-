@@ -32,7 +32,7 @@ export function blightPlan() {
   const P = [], r = rng(151), put = (piece, x, z, rot, s = 1, y) => P.push({ piece, x, z, y: y ?? ground(x, z), r: rot, s });
   const placed = [{ x: HEART.x, z: HEART.z, room: 150 }], free = (x, z, room) => placed.every((q) => Math.hypot(q.x - x, q.z - z) > (q.room + room) * 0.6);
   const pathDist = (x, z) => (z < 50 ? Infinity : Math.abs(x - pathX(z)));
-  put('blight_colossus', HEART.x, HEART.z, 0.3, 1, PAD.h);
+  put('blight_colossus', HEART.x, HEART.z, 0, 1, PAD.h);   // unturned: the stair vine's foot faces south, to the path
   // shards of crystal breaking the ground round the mountain, thinning outward
   for (let k = 0, n = 0; k < 3000 && n < 34; k++) { const a = r() * 6.283, d = 80 + Math.pow(r(), 1.5) * 170, x = HEART.x + Math.cos(a) * d, z = HEART.z + Math.sin(a) * d;
     if (pathDist(x, z) < 9 || !free(x, z, 8)) continue; put('blight_crystals', x, z, r() * 6.283, 0.5 + r() * 0.9); placed.push({ x, z, room: 8 }); n++; }

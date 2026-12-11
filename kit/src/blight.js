@@ -159,14 +159,39 @@ export function crystalSpires(seed = 991, near = true) {
 // into the earth; glowing veins run along them and up the trunk. The tree is the Heart's kind of tree grown three
 // times over; the crystal mountain under it is built at its own true size.
 const TOP_Y = 44;            // the crystal plateau the tree stands on
-function shaft(K, base, dir, L, w, near) {
+function shaft(K, base, dir, L, w, near, avoid) {
+  if (avoid) { const d = dir.clone().normalize(); for (let t = 0; t <= 1.0001; t += 0.05) { const p = base.clone().addScaledVector(d, L * t); if (avoid(p, w + 3.4)) return; } }
   const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
   const sides = near ? 6 : 4, body = new THREE.CylinderGeometry(w, w * 1.08, L, sides, 1).translate(0, L / 2, 0);
   const tip = new THREE.ConeGeometry(w, w * 2.6, sides).translate(0, L + w * 1.3, 0);
   const m = new THREE.Matrix4().compose(base, q, V3(1, 1, 1)); K.add('crystal', body, m); K.add('crystal', tip, m);
 }
+// ---- the climb. The tree's trunk (built three times over from the Heart's recipe) is this wide at each height:
+const TREE = { s: 3, H: 14, rBase: 3.4, rTop: 3.4 * 0.8, flare: 1.6, seed: 931, lean: [0.06, -0.03] };
+function trunkAt(y) {   // world height → trunk centre and outer radius (buttresses included)
+  const h = Math.max(0, (y - TOP_Y) / TREE.s), T = TREE;
+  const rr = T.rTop + (T.rBase - T.rTop) * Math.pow(Math.max(0, 1 - h / T.H), 1.3) + T.flare * Math.exp(-h / 2.4);
+  return { x: T.s * (T.lean[0] * h * h / T.H + Math.sin(h * 0.21 + T.seed) * 0.25), z: T.s * (T.lean[1] * h * h / T.H + Math.cos(h * 0.17 + T.seed) * 0.25), R: T.s * rr * (1 + 0.42 * Math.exp(-h / 3.2)) };
+}
+// a spiral climbing at a steady grade: out on the mountain it closes in from r0 toward the trunk; above the plateau it
+// circles the trunk `gap` metres off its bark. Returns points every `ds` metres of ground, `rise` higher each time.
+function spiral(a0, r0, yEnd, rise, ds, gap, dir = 1) {
+  const top = trunkAt(TOP_Y), rPlat = top.R + gap, P = []; let th = a0, y = 0, R = r0;
+  while (y < yEnd) {
+    y += rise;
+    const onTrunk = y >= TOP_Y, c = onTrunk ? trunkAt(y) : { x: 0, z: 0 };
+    const Rt = onTrunk ? trunkAt(y).R + gap : r0 - (r0 - rPlat) * Math.pow(y / TOP_Y, 0.75);
+    const dR = Rt - R; th += dir * Math.sqrt(Math.max(0.01, ds * ds - dR * dR)) / Rt; R = Rt;
+    P.push({ x: c.x + Math.cos(th) * R, y, z: c.z + Math.sin(th) * R, th });
+  }
+  return P;
+}
 export function colossus(seed = 1001, near = true) {
   const K = new Kit('blight_colossus'); const r = rng(seed);
+  // THE STAIR: one great vine grown into steps, from the ground 74 m out (facing the path, due south) round the
+  // crystal mountain onto the plateau and once round the trunk to the fork, about 80 m up. 0.25 m a step, 0.6 m apart.
+  const STAIR = spiral(Math.PI / 2 + 0.05, 74, 80, 0.25, 0.6, 3.2), keep = [];
+  const nearStair = (p, clear) => STAIR.some((q, i) => i % 3 === 0 && Math.hypot(p.x - q.x, p.z - q.z) < clear && p.y > q.y - 3 && p.y < q.y + clear + 3);
   // the heaved-up ground under the crystal: a black, cracked mound
   { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector2(Math.max(0.5, 46 * Math.pow(t, 0.8)), 26 * (1 - t * t) - 3)); }
     const g = new THREE.LatheGeometry(pts, near ? 40 : 16), p = g.attributes.position;
@@ -174,12 +199,12 @@ export function colossus(seed = 1001, near = true) {
     K.add('rubble', g); }
   // the crystal: a plateau of great shafts under the tree, a ring thrusting up and out, and shards breaking the ground round it
   for (let k = 0; k < 10; k++) { const a = r() * 6.28, d = r() * 11, L = TOP_Y - 2 + r() * 6, w = 5 + r() * 3.5;
-    shaft(K, V3(Math.cos(a) * d, -4, Math.sin(a) * d), V3(Math.cos(a) * 0.12, 1, Math.sin(a) * 0.12), L, w, near); }
+    shaft(K, V3(Math.cos(a) * d, -4, Math.sin(a) * d), V3(Math.cos(a) * 0.12, 1, Math.sin(a) * 0.12), L, w, near, nearStair); }
   for (let k = 0; k < (near ? 30 : 16); k++) { const a = k / 30 * 6.283 + r() * 0.3, d = 9 + r() * 20, el = (25 + r() * 35) * Math.PI / 180;
     const L = 24 + r() * 34 + (k % 7 === 0 ? 28 : 0), w = 2.6 + r() * 3.4;
-    shaft(K, V3(Math.cos(a) * d, -3 + r() * 10, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), L, w, near); }
+    shaft(K, V3(Math.cos(a) * d, -3 + r() * 10, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), L, w, near, nearStair); }
   for (let k = 0; k < (near ? 44 : 16); k++) { const a = r() * 6.283, d = 30 + r() * 38, el = (30 + r() * 45) * Math.PI / 180;
-    shaft(K, V3(Math.cos(a) * d, -2, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), 5 + r() * 16, 0.9 + r() * 1.8, near); }
+    shaft(K, V3(Math.cos(a) * d, -2, Math.sin(a) * d), V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), 5 + r() * 16, 0.9 + r() * 1.8, near, nearStair); }
   // the roots: from the foot of the trunk out over the plateau, down the crystal, into the ground
   // like roots over a boulder: they leave the trunk heading out, drop steeply off the plateau, then sprawl along the ground
   for (let k = 0; k < (near ? 16 : 8); k++) {
@@ -190,7 +215,44 @@ export function colossus(seed = 1001, near = true) {
     // a glowing vein along the top of each root
     tube(K, 'glowBlight', P.map((q) => ({ p: q.p.clone().add(V3(0, q.r * 0.92, 0)), r: 0.28 * (1 - 0.6 * P.indexOf(q) / P.length) })), near ? 5 : 3, { capStart: false });
   }
+  // the stair vine: a fat vine under every step, the steps grown on top of it (dark wood, flat-topped), a thinner
+  // vine as a handrail on the outer side, glowing spots along the outer edge every few steps, and aerial roots
+  // dropping from the vine to the ground wherever it runs high above the mountain
+  const steps = new THREE.BufferGeometry(), stepPos = [];
+  STAIR.forEach((q, i) => {
+    const n = STAIR[Math.min(STAIR.length - 1, i + 1)], m = STAIR[Math.max(0, i - 1)], yaw = Math.atan2(n.x - m.x, n.z - m.z);
+    const g = new THREE.BoxGeometry(2.8, 0.4, 0.72).translate(0, -0.2, 0).applyMatrix4(new THREE.Matrix4().compose(V3(q.x, q.y, q.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(1, 1, 1)));
+    K.add('bark', g); stepPos.push(...g.toNonIndexed().attributes.position.array);
+    if (i % 4 === 0) { const out = V3(Math.cos(q.th), 0, Math.sin(q.th)), c = trunkAt(q.y), o = q.y >= TOP_Y ? V3(q.x - c.x, 0, q.z - c.z).normalize() : out;
+      K.add('glowMush', new THREE.SphereGeometry(0.16, 6, 4).scale(1, 0.5, 1), new THREE.Matrix4().makeTranslation(q.x + o.x * 1.3, q.y + 0.02, q.z + o.z * 1.3)); }
+  });
+  const outward = (q) => { const c = q.y >= TOP_Y ? trunkAt(q.y) : { x: 0, z: 0 }; return V3(q.x - c.x, 0, q.z - c.z).normalize(); };
+  const vinePath = (off, dy, rad) => STAIR.filter((q, i) => i % 3 === 0 || i === STAIR.length - 1).map((q, i, A) => { const o = outward(q); return { p: V3(q.x + o.x * off, q.y + dy, q.z + o.z * off), r: rad }; });
+  tube(K, 'vine', vinePath(0, -1.5, 1.2), near ? 10 : 5, { rRef: 1 });
+  const rail = vinePath(1.45, 1.0, 0.16); tube(K, 'vine', rail, near ? 6 : 4, { rRef: 0.3 });
+  // posts tying the rail to the stair vine every few metres
+  for (let i = 0; i < rail.length; i += 4) tube(K, 'vine', [{ p: rail[i].p.clone().add(V3(0, -2.3, 0)), r: 0.14 }, { p: rail[i].p, r: 0.1 }], 5, { rRef: 0.3 });
+  const railPos = []; for (let i = 0; i < rail.length - 1; i++) { const a = rail[i].p, b = rail[i + 1].p;   // the rail stops a walker stepping off
+    railPos.push(a.x, a.y - 1.2, a.z, b.x, b.y - 1.2, b.z, b.x, b.y + 0.2, b.z, a.x, a.y - 1.2, a.z, b.x, b.y + 0.2, b.z, a.x, a.y + 0.2, a.z); }
+  { const inner = vinePath(-1.45, 1.0, 0); for (let i = 0; i < inner.length - 1; i++) { const a = inner[i].p, b = inner[i + 1].p;   // an unseen edge on the inner side too
+    railPos.push(a.x, a.y - 1.2, a.z, b.x, b.y - 1.2, b.z, b.x, b.y + 0.2, b.z, a.x, a.y - 1.2, a.z, b.x, b.y + 0.2, b.z, a.x, a.y + 0.2, a.z); } }
+  for (let i = 30; i < STAIR.length && STAIR[i].y < TOP_Y; i += 24) { const q = STAIR[i], rr2 = rng(seed + i), o = outward(q);
+    tube(K, 'vine', limbPath(rr2, V3(q.x, q.y - 2, q.z), V3(o.x * 0.15, -1, o.z * 0.15), q.y + 2, 0.55, 0.3, 6, V3(0, -0.2, 0), 0.5), 6, { rRef: 0.3 }); }
+  // the top: a broad landing where the great limbs part
+  { const q = STAIR[STAIR.length - 1], c = trunkAt(q.y), g = new THREE.CylinderGeometry(6.5, 5.5, 0.6, 14).translate((q.x + c.x) / 2, q.y - 0.3, (q.z + c.z) / 2);
+    K.add('bark', g); stepPos.push(...g.toNonIndexed().attributes.position.array); }
+  // ---- VINES all round it: thirty more climbing from the ground, over the crystal and roots, up round the trunk,
+  // hung with glowing blossom
+  for (let k = 0; k < (near ? 30 : 12); k++) {
+    const rv = rng(seed * 3 + k * 17), a0 = rv() * 6.283, yEnd = 46 + rv() * 70, rad = 0.3 + rv() * 0.55;
+    const V = spiral(a0, 58 + rv() * 22, yEnd, 0.9 + rv() * 0.6, 1.0, 0.6 + rv() * 1.4, rv() < 0.5 ? 1 : -1).filter((q, i) => i % 2 === 0);
+    tube(K, 'vine', V.map((q, i) => ({ p: V3(q.x, q.y + (vnoise(i * 0.2, k, 1) - 0.5) * 1.5, q.z), r: rad * (1 - 0.55 * i / V.length) })), near ? 6 : 4, { rRef: 0.3 });
+    for (let i = 3; i < V.length; i += near ? 3 : 7) { const q = V[i], sz = 1.4 + rv() * 1.4, rot = rv() * 3.14;
+      for (const ph of [0, Math.PI / 2]) { const sx = Math.cos(rot + ph) * sz / 2, sz2 = Math.sin(rot + ph) * sz / 2;
+        K.card('blossom', [[q.x - sx, q.y - sz * 0.7, q.z - sz2], [q.x + sx, q.y - sz * 0.7, q.z + sz2], [q.x + sx, q.y + sz * 0.3, q.z + sz2], [q.x - sx, q.y + sz * 0.3, q.z - sz2]], [[0, 0.5], [0.5, 0.5], [0.5, 1], [0, 1]]); } }
+  }
   const B = finish(K, 'blight', near, seed, { collideMat: 'crystal', collideY: TOP_Y + 6 });
+  B.stair = STAIR.map((q) => [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]);
   // the mound goes near-black and purple
   if (B.meshes.rubble) { const c = B.meshes.rubble.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.3, c.getY(i) * 0.2, c.getZ(i) * 0.36); }
   if (near) for (const mat of ['bark', 'rubble']) if (B.meshes[mat]) B.collide = mergeGeometries([B.collide, collisionShell(B.meshes[mat], TOP_Y + 6)].filter(Boolean));
@@ -199,7 +261,17 @@ export function colossus(seed = 1001, near = true) {
   const m = new THREE.Matrix4().compose(V3(0, TOP_Y, 0), new THREE.Quaternion(), V3(3, 3, 3));
   for (const [mat, g] of Object.entries(T.meshes)) { const g2 = g.clone().applyMatrix4(m); B.meshes[mat] = B.meshes[mat] ? mergeGeometries([B.meshes[mat], g2]) : g2; }
   B.tris += T.tris; if (T.collide) B.collide = mergeGeometries([B.collide, T.collide.clone().applyMatrix4(m)].filter(Boolean));
-  B.snaps = [{ at: [0, 0, 0], facing: [0, 1, 0], kind: 'centre of the crystal mountain (its shards reach about 70 m out)' }, { at: [0, TOP_Y, 0], facing: [0, 1, 0], kind: 'foot of the trunk, on the crystal plateau' }];
+  if (near && B.collide) {
+    const p = B.collide.attributes.position, out = [];
+    for (let t = 0; t < p.count; t += 3) {
+      const cx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3, cy = (p.getY(t) + p.getY(t + 1) + p.getY(t + 2)) / 3, cz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3;
+      if (STAIR.some((q) => Math.abs(cy - q.y - 1) < 3.2 && Math.hypot(cx - q.x, cz - q.z) < 2.6)) continue;   // clear head-room over every step
+      for (let k = 0; k < 3; k++) out.push(p.getX(t + k), p.getY(t + k), p.getZ(t + k));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...out, ...stepPos, ...railPos], 3)); B.collide = g;
+  }
+  B.snaps = [{ at: [0, 0, 0], facing: [0, 1, 0], kind: 'centre of the crystal mountain (its shards reach about 70 m out)' }, { at: [0, TOP_Y, 0], facing: [0, 1, 0], kind: 'foot of the trunk, on the crystal plateau' },
+    { at: B.stair[0], facing: [0, 0, 1], kind: 'foot of the stair vine (faces +z, toward the path)' }, { at: B.stair[B.stair.length - 1], facing: [0, 1, 0], kind: 'top landing of the stair vine, where the great limbs part' }];
   return B;
 }
 

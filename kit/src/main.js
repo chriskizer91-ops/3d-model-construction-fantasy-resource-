@@ -73,7 +73,7 @@ setTimeout(() => {
     }
     function colossus() {
       V.setWalk(false); V.setMode('colossus'); walkUI(false); panel.style.display = 'none';
-      chips(sub, [['cthree', '¾'], ['cpath', 'From the path'], ['cnear', 'Coming close'], ['cfoot', 'At the crystal'], ['cside', 'From the hills'], ['cbird', 'From above']], (k) => V.setView(k));
+      chips(sub, [['cthree', '¾'], ['cpath', 'From the path'], ['cnear', 'Coming close'], ['cfoot', 'At the crystal'], ['cvines', 'The vines'], ['cside', 'From the hills'], ['cbird', 'From above']], (k) => V.setView(k));
       V.setView('cthree'); const st = V.stats.scene('colossus');
       note.textContent = `The Colossus: one corrupted tree 216 m tall on a mountain of crystal. ${st.copies} things in the valley; the giants round it are 40–50 m.`;
     }
@@ -115,7 +115,7 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
-      if (V.current === 'colossus') { chips(sub, [['cpath', 'The path in'], ['cnear', 'Coming close'], ['cfoot', 'At the crystal']], (k) => V.setWalk(true, k)); V.setWalk(true, 'cpath');
+      if (V.current === 'colossus') { chips(sub, [['cpath', 'The path in'], ['cfoot', 'At the crystal'], ['cstair', 'Stair vine'], ['ctop', 'Top of the stair']], (k) => V.setWalk(true, k)); V.setWalk(true, 'cpath');
         note.textContent = 'You are 2 m tall. Walk the path to the foot of the crystal mountain.'; return; }
       if (V.current === 'blight') { chips(sub, [['bpath', 'The path in'], ['bturn', 'Where it turns'], ['bdeep', 'The deep'], ['bheart', 'Before the Heart']], (k) => V.setWalk(true, k)); V.setWalk(true, 'bpath');
         note.textContent = 'You are 2 m tall. Follow the old path in; the corruption deepens as you go.'; return; }
