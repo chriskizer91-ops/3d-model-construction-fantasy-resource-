@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ten Epic Altars</title>
+<meta name="claude:search" content="A 3D viewer for ten candlelit fantasy stone altars, each with its own mood from romantic to creepy. Pick an altar from the strip at the bottom, switch between night and day, step close or far, and turn the model with a finger or mouse. Carved ten-sided stone, gold stars, candles, flowers, bells and skulls under a night sky.">
+<style>
+  :root { --bar: #120d1c; --ink: #efe6f8; --dim: #9a8cb0; --gold: #e0b860; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #08060f; color: var(--ink); font: 15px/1.35 system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; padding-top: env(safe-area-inset-top); }
+  #stage { flex: 1; min-height: 0; position: relative; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #bar { background: var(--bar); border-top: 1px solid #2c2240; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  #row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #info { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); }
+  #info b { color: var(--gold); font-weight: 600; }
+  #info small { color: var(--dim); font-size: 12px; }
+  .tog { flex: none; min-width: 64px; height: 44px; border-radius: 22px; border: 1px solid #4a3a66; background: #241a36; color: var(--ink); font: inherit; font-size: 14px; padding: 0 14px; }
+  .tog.alt { background: #3a2c56; border-color: var(--gold); }
+  #altars { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  #altars::-webkit-scrollbar { display: none; }
+  .chip { flex: none; scroll-snap-align: center; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #3a2e52; background: #1c1529; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; }
+  .chip b { color: var(--gold); font-weight: 600; }
+  .chip.on { background: #3a2c56; border-color: var(--gold); }
+  .chip.soon { opacity: 0.38; }
+  .chip.soon span::after { content: ' · coming'; font-size: 11px; color: var(--dim); }
+  @media (min-width: 900px) { #bar { padding: 10px 18px 12px; } #info { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar">
+  <div id="row"><div id="info">Loading…</div><button class="tog" id="day">Night</button><button class="tog" id="far">Close</button></div>
+  <div id="altars"></div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

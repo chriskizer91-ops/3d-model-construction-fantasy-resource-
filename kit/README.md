@@ -7,6 +7,7 @@ pack, so 20 towers cost hardly more storage than one.
 **For a new conversation:** start with `docs/INSTRUCTIONS_FOR_A_NEW_CONVERSATION.md`, then `docs/WHAT_TO_MODEL.md`.
 
 **Viewer:** `viewer/index.html` (orbit the castle, look at each piece on its own, or walk through at 2 m tall).
+It opens on **The Map**: one land joining every scene, with the ten epic altars along its road (see below).
 
 ## The pieces
 
@@ -295,6 +296,21 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 - **Keep and huts** stand anywhere; their doors face +z. Huts are free to turn to any angle.
 - `models/castle_layout.json` lists the demo castle (23 copies of 7 pieces); `models/village_layout.json` the walled village (27 copies of 12 pieces). Both list every piece's snap points.
 
+## The Map
+
+One walkable land built from the scenes above. The Colossus stands in the north, with the Fallen Crown and the Wilds
+to the west, the Corrupted Old Growth and the Old Growth to the east, and the castle and the walled village by the
+road through the middle. Groves of oak, pine and dead trees and roadside ruins fill the land between, and a ring of
+mountains closes it in. One road and a lane into each place join it all, and the ten epic altars
+(`epic-altars/`) stand along the road on stone pads.
+
+- **Using it:** tap The Map, then Walk, then a place or an altar's name to stand there. Each altar loads as you come
+  within about 180 m (three at a time) and is put away again behind you.
+- **Phone load:** about 2.5 to 3.3 million triangles drawn at once. The viewer file is 23.7 MB.
+- **Code:** `src/world.js` (layout, ground between the places, roads, altar spots, groves); `src/walk.js` walks
+  across all the places at once; `tools/pack_epic.py` packs `props/epic/*.glb` into the viewer.
+- **Pictures:** `screenshots/map/` (three views of the map, the crossroads, every altar on its pad, two phone views).
+
 ## Files
 
 | Folder | What is in it |
@@ -323,6 +339,7 @@ four corner towers, fifteen wall sections, gate block and keep) is 2.6 MB.
 ```
 python3 tools/make_textures.py   # masters (1024 px) + game pack (512 px)
 python3 tools/pack.py            # game pack into the viewer
+python3 tools/pack_epic.py       # the ten epic altars (props/epic/) into the viewer
 python3 tools/build.py           # viewer -> out/index.html
 python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk

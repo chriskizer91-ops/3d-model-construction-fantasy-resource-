@@ -71,6 +71,12 @@ setTimeout(() => {
       V.setView('wthree');
       note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
     }
+    function map() {
+      V.setWalk(false); V.setMode('world'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['wo_three', '¾'], ['wo_cross', 'From the road'], ['wo_west', 'West'], ['wo_east', 'East'], ['wo_bird', 'From above']], (k) => V.setView(k));
+      V.setView('wo_three');
+      note.textContent = 'One land: the Colossus in the north, the Fallen Crown and the Wilds to the west, the two forests to the east, the castle and the village by the road, and the ten altars along it.';
+    }
     function altars() {
       V.setWalk(false); V.setMode('altars'); walkUI(false); panel.style.display = 'none';
       chips(sub, [['athree', '¾'], ['agreat', 'Great altar'], ['adome', 'Domed altar'], ['ainside', 'Under the dome'], ['agrove', 'Grove altar'], ['ablight', 'Corrupted altar'], ['abird', 'From above']], (k) => V.setView(k));
@@ -105,7 +111,9 @@ setTimeout(() => {
       V.setWalk(false); V.setMode('shelf'); walkUI(false);
       const pick = (k) => { const s = V.showPiece(k), far = V.built[k + '_far']; note.textContent = `${NICE[k]}: ${fmt(s.tris)} triangles${far ? ` (far version ${fmt(far.tris)})` : ''} · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; };
       const keys = Object.keys(V.built).filter((k) => !k.endsWith('_far'));
-      chips(sub, keys.map((k) => [k, NICE[k] || k]), pick); pick(keys[0]);
+      const pickAny = (k) => { if (!k.startsWith('epic')) return pick(k); note.textContent = 'Opening the altar…';
+        V.showEpic(+k.slice(4)).then((s) => { if (s) note.textContent = `${s.name} (epic altar): ${fmt(s.tris)} triangles · ${s.size.x.toFixed(1)} × ${s.size.z.toFixed(1)} m, ${s.size.y.toFixed(1)} m tall`; }); };
+      chips(sub, [...V.EPIC_NAMES.map(([i, n]) => ['epic' + i, n]), ...keys.map((k) => [k, NICE[k] || k])], pickAny); pickAny('epic1');
     }
     function colours() {
       const list = Object.entries(V.PRESETS);
@@ -121,6 +129,11 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
+      if (V.current === 'world') {
+        chips(sub, [['w_cross', 'Crossroads'], ...V.EPIC_NAMES.map(([i, n]) => ['w_alt' + i, n]), ['w:colossus:cpath', 'Colossus path'], ['w:blight:bpath', 'Corrupted path'], ['w:forest:fpath', 'Old Growth path'],
+          ['w:ruins:rgate', 'Fallen Crown gate'], ['w:castle:road', 'Castle gate'], ['w:village:lane', 'Village lane'], ['w:wilds:farm', 'Wilds farm']], (k) => V.setWalk(true, k));
+        V.setWalk(true, 'w_cross');
+        note.textContent = 'You are 2 m tall. Follow the road: every place on the map is joined, and each altar opens up as you come near.'; return; }
       if (V.current === 'altars') { chips(sub, [['agreat', 'Great altar'], ['adome', 'Domed altar'], ['agrove', 'Grove altar'], ['ablight', 'Corrupted altar']], (k) => V.setWalk(true, k)); V.setWalk(true, 'agreat');
         note.textContent = 'You are 2 m tall. Climb the steps onto the star floor of each altar.'; return; }
       if (V.current === 'colossus') { chips(sub, [['cpath', 'The path in'], ['cfoot', 'At the crystal'], ['cstair', 'Stair vine'], ['ctop', 'Top of the stair'], ['ccrown', 'Crown altar']], (k) => V.setWalk(true, k)); V.setWalk(true, 'cpath');
@@ -140,19 +153,26 @@ setTimeout(() => {
     }
     function size() {
       const st = V.stats, sc = st.scene(V.current);
+      if (V.current === 'world') {
+        const R = V.WM.REGIONS.map((r) => `<tr><td>${r.name}</td><td>${fmt(V.SCENES[r.key].tris)}</td></tr>`).join('');
+        panel.innerHTML = `<b>On the map</b><table>${R}<tr><td>Trees and old stones between them</td><td>${fmt(V.SCENES.between.tris)}</td></tr><tr><td>Ground between them</td><td>${fmt(sc.mapGround)}</td></tr><tr><td>Road, lanes, altar pads</td><td>${fmt(sc.roads)}</td></tr>` +
+          `<tr><td>Epic altars open now (${sc.altarsOpen.length} of 10)</td><td>${fmt(sc.altarTris)}</td></tr><tr><td><b>Triangles in all</b></td><td><b>${fmt(sc.tris + sc.altarTris)}</b></td></tr></table>` +
+          `<div style="opacity:.75;margin-top:6px">${sc.copies} copies of ${sc.kinds} pieces. Far giants are drawn light, places far from you aren't drawn while you walk, and an altar opens only when you're within about 180 m (three at a time).</div>`;
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block'; return;
+      }
       panel.innerHTML = `<b>Pieces in this scene</b><table>` + Object.entries(sc.used).map(([k, n]) => `<tr><td>${NICE[k]} × ${n}</td><td>${fmt(st.pieces[k])}</td></tr>`).join('') +
         (V.current === 'ruins' ? `<tr><td>His lanterns × ${st.lanternTree.count}</td><td>${fmt(st.lanternTree.tris / Math.max(1, st.lanternTree.count))}</td></tr>` : '') +
         `<tr><td><b>Triangles drawn</b></td><td><b>${fmt(sc.tris)}</b></td></tr></table>` +
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['altars', 'Altars'], ['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['map', 'The Map'], ['altars', 'Altars'], ['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ altars, colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
+      ({ map, altars, colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
-    altars();
+    map();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });

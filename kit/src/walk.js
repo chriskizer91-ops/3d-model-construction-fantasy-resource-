@@ -43,42 +43,61 @@ export class Walker {
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
   place(x, y, z, yaw) { this.p.set(x, y, z); this.yaw = yaw; this.pitch = 0.04; this.vy = 0; this.update(0); }
+  // the map: several scenes, each set down at a place and turned; this.world = [{ bvh, noClimb, x, z, c, s, box }]
+  _parts(x0, x1, z0, z1) {
+    if (!this.world) { const o = this._one || (this._one = { x: 0, z: 0, c: 1, s: 0 }); o.bvh = this.bvh; o.noClimb = this.noClimb; return [o]; }
+    return this.world.filter((P) => P.bvh && x1 >= P.box[0] && x0 <= P.box[1] && z1 >= P.box[2] && z0 <= P.box[3]);
+  }
   groundAt(x, y, z) {
     // highest surface under the feet within one step up (5 rays across the footprint)
     let best = -Infinity;
     const r = this.radius * 0.6;
-    for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
-      this._ray.origin.set(x + dx, y + this.step, z + dz); this._ray.direction.set(0, -1, 0);
-      const hit = this.bvh.raycastFirst(this._ray, THREE.DoubleSide);
-      if (hit && hit.point.y > best) { best = hit.point.y; this._gn = hit.face ? Math.abs(hit.face.normal.y) : 1; this._nc = !!(hit.face && this.noClimb && this.noClimb[hit.face.a]); }
+    for (const P of this._parts(x - r, x + r, z - r, z + r)) {
+      const ox = x - P.x, oz = z - P.z, lx = ox * P.c - oz * P.s, lz = ox * P.s + oz * P.c;
+      for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+        this._ray.origin.set(lx + dx, y + this.step, lz + dz); this._ray.direction.set(0, -1, 0);
+        const hit = P.bvh.raycastFirst(this._ray, THREE.DoubleSide);
+        if (hit && hit.point.y > best) { best = hit.point.y; this._gn = hit.face ? Math.abs(hit.face.normal.y) : 1; this._nc = !!(hit.face && P.noClimb && P.noClimb[hit.face.a]); }
+      }
     }
     return best;
   }
   headroom(x, y, z) {
-    this._ray.origin.set(x, y + this.step + 0.01, z); this._ray.direction.set(0, 1, 0);
-    const hit = this.bvh.raycastFirst(this._ray, THREE.DoubleSide);
-    return hit ? hit.point.y - y : 99;
+    let top = 99;
+    for (const P of this._parts(x, x, z, z)) {
+      const ox = x - P.x, oz = z - P.z;
+      this._ray.origin.set(ox * P.c - oz * P.s, y + this.step + 0.01, ox * P.s + oz * P.c); this._ray.direction.set(0, 1, 0);
+      const hit = P.bvh.raycastFirst(this._ray, THREE.DoubleSide);
+      if (hit) top = Math.min(top, hit.point.y - y);
+    }
+    return top;
   }
   push(x, y, z) {
     // capsule from just above step height to the top of the head; push it out of any stone
-    const s = this._seg; s.start.set(x, y + this.step + this.radius * 0.5, z); s.end.set(x, y + G.person - this.radius, z);
-    const box = this._box; box.makeEmpty(); box.expandByPoint(s.start); box.expandByPoint(s.end); box.min.addScalar(-this.radius); box.max.addScalar(this.radius);
-    for (let it = 0; it < 3; it++) {
-      let moved = false;
-      this.bvh.shapecast({
-        intersectsBounds: (b) => b.intersectsBox(box),
-        intersectsTriangle: (tri) => {
-          const d = tri.closestPointToSegment(s, this._tp, this._cp);
-          if (d < this.radius) {
-            const dir = this._cp.sub(this._tp); dir.y = 0; const L = dir.length();
-            if (L < 1e-6) return; dir.multiplyScalar((this.radius - d) / L);
-            s.start.add(dir); s.end.add(dir); moved = true;
-          }
-        },
-      });
-      if (!moved) break;
+    const s = this._seg, R = this.radius;
+    for (const P of this._parts(x - 1, x + 1, z - 1, z + 1)) {
+      const ox = x - P.x, oz = z - P.z, lx = ox * P.c - oz * P.s, lz = ox * P.s + oz * P.c;
+      s.start.set(lx, y + this.step + R * 0.5, lz); s.end.set(lx, y + G.person - R, lz);
+      const box = this._box; box.makeEmpty(); box.expandByPoint(s.start); box.expandByPoint(s.end); box.min.addScalar(-R); box.max.addScalar(R);
+      for (let it = 0; it < 3; it++) {
+        let moved = false;
+        P.bvh.shapecast({
+          intersectsBounds: (b) => b.intersectsBox(box),
+          intersectsTriangle: (tri) => {
+            const d = tri.closestPointToSegment(s, this._tp, this._cp);
+            if (d < R) {
+              const dir = this._cp.sub(this._tp); dir.y = 0; const L = dir.length();
+              if (L < 1e-6) return; dir.multiplyScalar((R - d) / L);
+              s.start.add(dir); s.end.add(dir); moved = true;
+            }
+          },
+        });
+        if (!moved) break;
+      }
+      // back to map coordinates
+      x = P.x + s.start.x * P.c + s.start.z * P.s; z = P.z - s.start.x * P.s + s.start.z * P.c;
     }
-    return [s.start.x, s.start.z];
+    return [x, z];
   }
   update(dt) {
     const run = this.keys.ShiftLeft || this.keys.ShiftRight || this.joyRun;
@@ -107,7 +126,7 @@ export class Walker {
     const g = this.groundAt(p.x, p.y, p.z);
     if (g > p.y - 0.02) { p.y += (g - p.y) * Math.min(1, dt * 14 + (dt === 0 ? 1 : 0)); this.vy = 0; }
     else { this.vy -= 9.8 * dt; p.y = Math.max(g, p.y + this.vy * dt); if (p.y === g) this.vy = 0; }
-    if (!isFinite(p.y) || p.y < -5) p.set(0, 0, 15);
+    if (!isFinite(p.y) || p.y < -5 - (this.world ? 300 : 0)) { if (this.home) p.set(...this.home); else p.set(0, 0, 15); }
     // gentle head bob while moving
     this.bob = (this.bob || 0) + (m > 0.1 ? dt * speed * 3.2 : 0);
     const eyeY = p.y + this.eye + (m > 0.1 ? Math.sin(this.bob) * 0.025 : 0);
