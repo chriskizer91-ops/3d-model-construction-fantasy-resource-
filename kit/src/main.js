@@ -71,6 +71,12 @@ setTimeout(() => {
       V.setView('wthree');
       note.textContent = 'A wall that climbs and drops with the hills, woods, a lonely farm and a witch in the trees.';
     }
+    function cwood() {
+      V.setWalk(false); V.setMode('cwood'); walkUI(false); panel.style.display = 'none';
+      chips(sub, [['cw_three', 'Whole map'], ['cw_bird', 'From above'], ['cw_col', 'The Colossus'], ['cw_westv', 'Fallen Crown'], ['cw_eastv', 'Castle town'], ['cw_riverv', 'The river']], (k) => V.setView(k));
+      V.setView('cw_three');
+      note.textContent = 'The Colossus Wood, at its real place on the Aethermoor map between Northwood and Dawnroost: the Colossus ringed by corrupted giants, then old growth, two towns, the river, and the ten epic altars.';
+    }
     function map() {
       V.setWalk(false); V.setMode('world'); walkUI(false); panel.style.display = 'none';
       chips(sub, [['wo_three', '¾'], ['wo_cross', 'From the road'], ['wo_west', 'West'], ['wo_east', 'East'], ['wo_bird', 'From above']], (k) => V.setView(k));
@@ -129,6 +135,14 @@ setTimeout(() => {
     function walk() {
       walkUI(true); panel.style.display = 'none';
       const vil = V.current === 'village', wil = V.current === 'wilds';
+      if (V.current === 'cwood') {
+        let flying = false; const fly = document.createElement('button');
+        chips(sub, [['cw_foot', 'Foot of the Colossus'], ['cw_stair', 'Stair vine'], ['cw_crown', 'Crown altar'], ['cw_west', 'West road'], ['cw:ruins:rgate', 'Fallen Crown gate'], ['cw_east', 'East road'], ['cw:castle:road', 'Castle gate'],
+          ['cw_kit0', 'Great altar'], ['cw_kit1', 'Domed altar'], ['cw_kit2', 'Grove altar'], ['cw_kit3', 'Corrupted altar'], ['cw_river', 'The river'], ...V.EPIC_NAMES.map(([i, n]) => ['cw_alt' + i, n])], (k) => V.setWalk(true, k));
+        fly.className = 'chip'; fly.textContent = 'Fly'; fly.onclick = () => { flying = !flying; V.setFly(flying); fly.classList.toggle('on', flying);
+          note.textContent = flying ? 'Flying: go where you look. Look up and go forward to climb. Hold to run fast (Shift on a keyboard); Space rises, C sinks.' : 'Walking again: you drop to the ground.'; };
+        sub.insertBefore(fly, sub.firstChild); V.setFly(false); V.setWalk(true, 'cw_foot');
+        note.textContent = 'You are 2 m tall. Walk the roads, or tap Fly to fly anywhere over the map.'; return; }
       if (V.current === 'world') {
         chips(sub, [['w_cross', 'Crossroads'], ...V.EPIC_NAMES.map(([i, n]) => ['w_alt' + i, n]), ['w:colossus:cpath', 'Colossus path'], ['w:blight:bpath', 'Corrupted path'], ['w:forest:fpath', 'Old Growth path'],
           ['w:ruins:rgate', 'Fallen Crown gate'], ['w:castle:road', 'Castle gate'], ['w:village:lane', 'Village lane'], ['w:wilds:farm', 'Wilds farm']], (k) => V.setWalk(true, k));
@@ -166,13 +180,13 @@ setTimeout(() => {
         `<div style="opacity:.75;margin-top:6px">Triangles are per piece. Every copy reuses its piece and the one shared texture pack, so a copy adds only a position.</div>`;
       panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
     }
-    chips(modes, [['map', 'The Map'], ['altars', 'Altars'], ['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
+    chips(modes, [['cwood', 'Colossus Wood'], ['map', 'The Map'], ['altars', 'Altars'], ['colossus', 'Colossus'], ['blight', 'Corrupted'], ['forest', 'Old Growth'], ['ruins', 'Fallen Crown'], ['castle', 'Castle'], ['village', 'Village'], ['wilds', 'Wilds'], ['shelf', 'Pieces'], ['walk', 'Walk'], ['colours', 'Colours']], (k) => {
       panel.style.display = 'none'; numBtn.classList.remove('on');
-      ({ map, altars, colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
+      ({ cwood, map, altars, colossus, blight, forest, ruins, castle, village, wilds, shelf, walk, colours })[k]();
     });
     const numBtn = document.getElementById('numBtn');
     numBtn.onclick = () => { size(); numBtn.classList.toggle('on', panel.style.display === 'block'); };
-    map();
+    cwood();
     let jid = null;
     const setJ = (e) => { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); V.walker.joyRun = m > 1.15; if (m > 1) { x /= m; y /= m; } V.walker.joy.x = x; V.walker.joy.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); e.stopPropagation(); });

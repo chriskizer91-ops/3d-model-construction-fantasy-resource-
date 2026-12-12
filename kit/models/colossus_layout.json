@@ -953,7 +953,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -111.33,
    "y": 27.18,
    "z": 216.74,
@@ -962,7 +962,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -184.33,
    "y": 2.92,
    "z": -73.04,
@@ -971,7 +971,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 172.88,
    "y": 10.07,
    "z": -114.69,
@@ -980,7 +980,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 144.53,
    "y": 25.73,
    "z": 233.1,
@@ -989,7 +989,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 267.13,
    "y": 22.93,
    "z": -221.11,
@@ -998,7 +998,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 274.16,
    "y": 32.74,
    "z": 30.42,
@@ -1007,7 +1007,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -75.4,
    "y": 5.02,
    "z": 146.6,
@@ -1016,7 +1016,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 160.48,
    "y": 9.23,
    "z": -145.67,
@@ -1025,7 +1025,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -261.01,
    "y": 22.48,
    "z": -84.4,
@@ -1034,7 +1034,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 239.61,
    "y": 20.65,
    "z": -87.52,
@@ -1043,7 +1043,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 170.09,
    "y": 8.93,
    "z": -71.52,
@@ -1052,7 +1052,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -145.67,
    "y": 19.09,
    "z": 163.17,
@@ -1061,7 +1061,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -228.58,
    "y": 14.32,
    "z": -90.49,
@@ -1070,7 +1070,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -265.21,
    "y": 22.65,
    "z": -198.51,
@@ -1079,7 +1079,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -115.8,
    "y": 2.3,
    "z": 32.19,
@@ -1088,7 +1088,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 249.65,
    "y": 28,
    "z": 43.16,
@@ -1097,7 +1097,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -230.52,
    "y": 14.03,
    "z": -67.67,
@@ -1106,7 +1106,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 248.11,
    "y": 28.98,
    "z": 78.46,
@@ -1115,7 +1115,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -101.12,
    "y": 3.26,
    "z": -117.31,
@@ -1124,7 +1124,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -47.82,
    "y": 1.39,
    "z": -177.32,
@@ -1133,7 +1133,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -196.3,
    "y": 35.63,
    "z": 243.65,
@@ -1142,7 +1142,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 151.56,
    "y": 7.48,
    "z": 115.38,
@@ -1151,7 +1151,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 273.73,
    "y": 32.49,
    "z": 22.26,
@@ -1160,7 +1160,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -103.11,
    "y": 2.42,
    "z": -171.17,
@@ -1169,7 +1169,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 234.81,
    "y": 31.65,
    "z": 163.23,
@@ -1178,7 +1178,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 264.9,
    "y": 33.1,
    "z": 237.69,
@@ -1187,7 +1187,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 201.53,
    "y": 11.61,
    "z": 48.9,
@@ -1196,7 +1196,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -265.32,
    "y": 20.09,
    "z": 3.32,
@@ -1205,7 +1205,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -154.23,
    "y": 10.58,
    "z": -169.89,
@@ -1214,7 +1214,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -166.81,
    "y": 0.95,
    "z": -86.53,
@@ -1223,7 +1223,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 96.62,
    "y": 26.12,
    "z": 254.38,
@@ -1232,7 +1232,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -251.67,
    "y": 17.94,
    "z": -54.31,
@@ -1241,7 +1241,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -195.15,
    "y": 13.55,
    "z": 84.22,
@@ -1250,7 +1250,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 137.35,
    "y": 2.59,
    "z": 10.87,
@@ -1259,7 +1259,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -185.93,
    "y": 33.96,
    "z": 207.36,
@@ -1268,7 +1268,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 186.11,
    "y": 16.57,
    "z": -166.02,
@@ -1277,7 +1277,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 113.75,
    "y": 25.57,
    "z": 256.49,
@@ -1286,7 +1286,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -180.2,
    "y": 13.79,
    "z": 99.19,
@@ -1295,7 +1295,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -273.3,
    "y": 22.04,
    "z": 25.44,
@@ -1304,7 +1304,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -212.86,
    "y": 25.49,
    "z": -268.83,
@@ -1313,7 +1313,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -182.18,
    "y": 16.22,
    "z": -166.52,
@@ -1322,7 +1322,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 197.3,
    "y": 30.78,
    "z": 220.9,
@@ -1331,7 +1331,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 172.14,
    "y": 5.71,
    "z": -5.36,
@@ -1340,7 +1340,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -220.08,
    "y": 15.61,
    "z": 53.04,
@@ -1349,7 +1349,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -211.79,
    "y": 20.23,
    "z": -164.67,
@@ -1358,7 +1358,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -69.13,
    "y": 3.79,
    "z": 81.33,
@@ -1367,7 +1367,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 205.86,
    "y": 22.56,
    "z": 130.86,
@@ -1376,7 +1376,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 194.49,
    "y": 31.27,
    "z": 259.08,
@@ -1385,7 +1385,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -114.48,
    "y": 7.37,
    "z": 111.94,
@@ -1394,7 +1394,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 107.4,
    "y": 25.7,
    "z": 258.69,
@@ -1403,7 +1403,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 194.21,
    "y": 12.25,
    "z": -69.46,
@@ -1412,7 +1412,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 81.4,
    "y": 11.23,
    "z": -225.72,
@@ -1421,7 +1421,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 245.44,
    "y": 22.06,
    "z": -88.01,
@@ -1430,7 +1430,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -147.52,
    "y": 3.73,
    "z": 40.66,
@@ -1439,7 +1439,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -165.2,
    "y": 2.38,
    "z": -43.1,
@@ -1448,7 +1448,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -26.87,
    "y": 1.86,
    "z": -148.27,
@@ -1457,7 +1457,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -64.47,
    "y": 3.92,
    "z": 135.06,
@@ -1466,7 +1466,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 211.48,
    "y": 32.46,
    "z": 260.47,
@@ -1475,7 +1475,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -88.97,
    "y": 12.68,
    "z": -226.81,
@@ -1484,7 +1484,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 270.73,
    "y": 22.49,
    "z": -212.97,
@@ -1493,7 +1493,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 209.32,
    "y": 19.68,
    "z": -156.61,
@@ -1502,7 +1502,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 197.67,
    "y": 13.06,
    "z": -100.95,
@@ -1511,7 +1511,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -248.92,
    "y": 34.02,
    "z": 258.04,
@@ -1520,7 +1520,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -111.34,
    "y": 3.25,
    "z": -135.42,
@@ -1529,7 +1529,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -258.56,
    "y": 22.44,
    "z": -192.53,
@@ -1538,7 +1538,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -144.6,
    "y": 2.55,
    "z": 1.14,
@@ -1547,7 +1547,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -139.55,
    "y": 1.81,
    "z": -40.16,
@@ -1556,7 +1556,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -191.71,
    "y": 34.07,
    "z": 198.02,
@@ -1565,7 +1565,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -193.98,
    "y": 6.29,
    "z": 6.45,
@@ -1574,7 +1574,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 188.96,
    "y": 9.93,
    "z": 83.77,
@@ -1583,7 +1583,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 260.86,
    "y": 29.64,
    "z": -29.64,
@@ -1592,7 +1592,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -232.57,
    "y": 20.39,
    "z": 63.94,
@@ -1601,7 +1601,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -196.61,
    "y": 17.02,
    "z": -156.71,
@@ -1610,7 +1610,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 200.14,
    "y": 11.59,
    "z": -7.06,
@@ -1619,7 +1619,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -164.94,
    "y": 4.06,
    "z": 47.71,
@@ -1628,7 +1628,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -53.71,
    "y": 24.23,
    "z": 254.31,
@@ -1637,7 +1637,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 195.17,
    "y": 12.58,
    "z": -97.49,
@@ -1646,7 +1646,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -228.35,
    "y": 21.62,
    "z": -163.61,
@@ -1655,7 +1655,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -254.55,
    "y": 18.71,
    "z": 19.03,
@@ -1664,7 +1664,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 76.73,
    "y": 3.31,
    "z": 151.16,
@@ -1673,7 +1673,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 132.4,
    "y": 26.23,
    "z": 257.73,
@@ -1682,7 +1682,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 90.74,
    "y": 3.23,
    "z": -146.48,
@@ -1691,7 +1691,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 134.03,
    "y": 4.34,
    "z": -9.56,
@@ -1700,7 +1700,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 134.68,
    "y": 18.96,
    "z": 192.45,
@@ -1709,7 +1709,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 111.06,
    "y": 25.69,
    "z": 266.19,
@@ -1718,7 +1718,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -238.95,
    "y": 24.01,
    "z": 74.42,
@@ -1727,7 +1727,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 182.53,
    "y": 13.48,
    "z": -138.63,
@@ -1736,7 +1736,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -52.83,
    "y": 8.88,
    "z": -225.73,
@@ -1745,7 +1745,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 260.28,
    "y": 30.99,
    "z": 64.19,
@@ -1754,7 +1754,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -116.32,
    "y": 8.8,
    "z": 130.64,
@@ -1763,7 +1763,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -114.48,
    "y": 27.01,
    "z": -270.49,
@@ -1772,7 +1772,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -62.75,
    "y": 2.07,
    "z": -169.84,
@@ -1781,7 +1781,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 187.2,
    "y": 29.87,
    "z": 240.05,
@@ -1790,7 +1790,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 134.41,
    "y": 7.43,
    "z": -58.36,
@@ -1799,7 +1799,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 179.57,
    "y": 12.6,
    "z": -134.82,
@@ -1808,7 +1808,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -141.99,
    "y": 33.27,
    "z": 235.37,
@@ -1817,7 +1817,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -159.34,
    "y": 28.1,
    "z": -260.81,
@@ -1826,7 +1826,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 100.92,
    "y": 4.55,
    "z": 145.39,
@@ -1835,7 +1835,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 211.85,
    "y": 33.11,
    "z": 242.62,
@@ -1844,7 +1844,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -27.37,
    "y": 1.81,
    "z": -146.3,
@@ -1853,7 +1853,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -150.15,
    "y": 2.74,
    "z": 19.31,
@@ -1862,7 +1862,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -10.26,
    "y": 0.43,
    "z": -141.03,
@@ -1871,7 +1871,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -164.96,
    "y": 28.29,
    "z": -261.44,
@@ -1880,7 +1880,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -232.76,
    "y": 13.6,
    "z": -6.11,
@@ -1889,7 +1889,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -109.37,
    "y": 1.73,
    "z": 33.97,
@@ -1898,7 +1898,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 68.82,
    "y": 13.34,
    "z": 197.74,
@@ -1907,7 +1907,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -103.67,
    "y": 6.25,
    "z": 87.56,
@@ -1916,7 +1916,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -134.74,
    "y": 32.58,
    "z": 273.05,
@@ -1925,7 +1925,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 143.76,
    "y": 4.53,
    "z": -7.11,
@@ -1934,7 +1934,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 79.21,
    "y": 2.22,
    "z": 74.3,
@@ -1943,7 +1943,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -101.48,
    "y": 8.08,
    "z": 133.19,
@@ -1952,7 +1952,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -56.26,
    "y": 3.18,
    "z": -132.26,
@@ -1961,7 +1961,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 108.21,
    "y": 3.17,
    "z": 82.95,
@@ -1970,7 +1970,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -268.31,
    "y": 23.04,
    "z": -171.29,
@@ -1979,7 +1979,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -46.5,
    "y": 6.54,
    "z": 177.77,
@@ -1988,7 +1988,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -199.1,
    "y": 19.42,
    "z": -166.99,
@@ -1997,7 +1997,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 123.55,
    "y": 26.31,
    "z": 267.32,
@@ -2006,7 +2006,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 25.62,
    "y": 21.08,
    "z": -255.79,
@@ -2015,7 +2015,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 131.45,
    "y": 7.44,
    "z": 133.85,
@@ -2024,7 +2024,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -246.86,
    "y": 21.35,
    "z": -130.03,
@@ -2033,7 +2033,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 202.09,
    "y": 24.07,
    "z": -229.01,
@@ -2042,7 +2042,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -69.06,
    "y": 24.37,
    "z": 236.39,
@@ -2051,7 +2051,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 268.29,
    "y": 31.22,
    "z": -11.34,
@@ -2060,7 +2060,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -156.96,
    "y": 34.16,
    "z": 231.36,
@@ -2069,7 +2069,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 2.22,
    "y": 1.36,
    "z": -170.54,
@@ -2078,7 +2078,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 119.37,
    "y": 1.77,
    "z": 54.25,
@@ -2087,7 +2087,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -122.36,
    "y": 17.79,
    "z": -227.85,
@@ -2096,7 +2096,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -89.16,
    "y": 17.81,
    "z": -245.3,
@@ -2105,7 +2105,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 163.23,
    "y": 8.86,
    "z": 116.04,
@@ -2114,7 +2114,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 242.72,
    "y": 20.36,
    "z": -102.97,
@@ -2123,7 +2123,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -270.21,
    "y": 22.75,
    "z": -192.94,
@@ -2132,7 +2132,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 141.79,
    "y": 11.03,
    "z": 152.63,
@@ -2141,7 +2141,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -248.75,
    "y": 21.02,
    "z": -104.76,
@@ -2150,7 +2150,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 86.25,
    "y": 25.96,
    "z": 274.38,
@@ -2159,7 +2159,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -200.25,
    "y": 11.99,
    "z": 58.38,
@@ -2168,7 +2168,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -72.32,
    "y": 27.51,
    "z": 272.49,
@@ -2177,7 +2177,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 40.33,
    "y": 0.36,
    "z": 126.48,
@@ -2186,7 +2186,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 95.28,
    "y": 18.41,
    "z": 212.15,
@@ -2195,7 +2195,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 31.37,
    "y": 0.58,
    "z": 113.39,
@@ -2204,7 +2204,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -153.67,
    "y": 24.87,
    "z": -231.85,
@@ -2213,7 +2213,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 99.46,
    "y": 22.2,
    "z": 225.24,
@@ -2222,7 +2222,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -198.14,
    "y": 11.92,
    "z": 64.28,
@@ -2231,7 +2231,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 131.42,
    "y": 4.94,
    "z": -29.89,
@@ -2240,7 +2240,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 86.66,
    "y": 13.88,
    "z": -236.02,
@@ -2249,7 +2249,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 157.5,
    "y": 26.83,
    "z": 225.21,
@@ -2258,7 +2258,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 20.61,
    "y": 0.71,
    "z": 145.98,
@@ -2267,7 +2267,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 271.33,
    "y": 24.56,
    "z": -111.82,
@@ -2276,7 +2276,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -133.08,
    "y": 4.58,
    "z": 63.29,
@@ -2285,7 +2285,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": -72.02,
    "y": 8.53,
    "z": 170.54,
@@ -2294,7 +2294,7 @@
   },
   {
    "piece": "tree_dead",
-   "far_version": null,
+   "far_version": "tree_dead_far",
    "x": 111.02,
    "y": 12.06,
    "z": -227.84,

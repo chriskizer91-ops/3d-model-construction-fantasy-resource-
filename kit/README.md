@@ -7,7 +7,8 @@ pack, so 20 towers cost hardly more storage than one.
 **For a new conversation:** start with `docs/INSTRUCTIONS_FOR_A_NEW_CONVERSATION.md`, then `docs/WHAT_TO_MODEL.md`.
 
 **Viewer:** `viewer/index.html` (orbit the castle, look at each piece on its own, or walk through at 2 m tall).
-It opens on **The Map**: one land joining every scene, with the ten epic altars along its road (see below).
+It opens on **The Colossus Wood**: the whole map at its real place on the Aethermoor continent (see below).
+**The Map** (one land joining every scene, with the ten epic altars along its road) is the next button.
 
 ## The pieces
 
@@ -296,6 +297,78 @@ colours for the engine. `models/textures/` is the Thariea Dusk folder.
 - **Keep and huts** stand anywhere; their doors face +z. Huts are free to turn to any angle.
 - `models/castle_layout.json` lists the demo castle (23 copies of 7 pieces); `models/village_layout.json` the walled village (27 copies of 12 pieces). Both list every piece's snap points.
 
+## The Colossus Wood (the whole map, on the Aethermoor continent)
+
+The kit set down at a real place on the Aethermoor map: **spot B, atlas pixel 1092, 942**, in the western forest
+between Northwood and Dawnroost (no game has claimed this land). The ground is the map's own. `tools/make_cwood.py`
+lifts its heights, river and forest out of the map's height and ground pictures at true scale (the map's pixels are
+40 m apart; heights are smoothed between them and read every 10 m). Over the 2.4 × 1.8 km you can walk, the land
+rises from the river, 138 m above the sea, to a hill 351 m high in the north.
+
+| What | Where (x east, z south, from the middle) | Size |
+|---|---|---|
+| The Colossus, with its stair vine and crown altar | 100, −120, in a clearing 410 m across | 216 m tall |
+| Corrupted Old Growth, a hexagon round it | out to 400 m from the Colossus, the edge ragged | about 280 giants: blossom, weeping and dead giants, mushrooms, crystal |
+| Old Growth, a hexagon round that | out to 760 m | 640 giants: redwoods, sequoias, oaks, snags, stumps, fallen giants |
+| Ordinary forest, past that and on past the map's edge | everywhere else the map has forest | 9,000 pines, oaks and dead trees, about 70 lone giants |
+| West town: the Fallen Crown, on the slope above the river | −930, −430, its gate facing east | 148 m across |
+| The great altar, beside the west road outside its gate | −745, −492 | 39 m across, 49 m tall |
+| East town: the castle and the walled village, on the broad bench | 905, −20 and 905, 135, gates facing west | 80 m and 104 m |
+| The domed altar, between them | 815, 60 | 41 m across |
+| The grove altar, in the Old Growth | 600, −470 | |
+| The corrupted altar, in the Corrupted Old Growth | −150, 70 | |
+| The river, from the map: down the west and along the south | its water falls 32 m from east to west | 34 m wide |
+| The west road (gate to the foot of the stair vine) | | 1,029 m, 4.4 m wide |
+| The east road (castle gate to the foot of the stair vine) | | 808 m |
+| A path from the east road down to the river | | 3 m wide |
+
+The ten epic altars are out in the land, each on its own stone pad, each opened as you come near:
+
+| # | Altar | Where |
+|---|---|---|
+| 1 | The Lovers' Bower | on the north bank of the river, in a meadow, at the end of the river path |
+| 2 | Moonmere Mirror | beside the river where it widens, in the west |
+| 3 | Bell of Vows | beside the east road, outside the town |
+| 4 | Hourglass Reliquary | among the dead giants in the north-west of the Old Growth |
+| 5 | Sun Shrine of the Mesas | on the high hill to the north, the highest ground of the map |
+| 6 | Reaping Hearth | over the river, at the edge of the farmland to the south |
+| 7 | Frostcrown Oracle | on the cold hill in the north-west |
+| 8 | Wrecklight Shrine | on the bank where the river bends |
+| 9 | Midnight Rookery | in the corrupted wood north of the Colossus |
+| 10 | Drowned Lamp of the Fen | in the river's shallows in the east, half drowned |
+
+**Getting about:** tap Colossus Wood to see the whole map (views: Whole map, From above, the Colossus, the Fallen Crown,
+the castle town, the river). Tap Walk to walk at 2 m tall: the buttons put you at the foot of the Colossus, on its
+stair vine, on its crown altar, on either road, at either town gate, at any altar or by the river. Tap **Fly** to fly
+anywhere: you go where you look (look up and go forward to climb), at 14 m a second, or 70 m a second running (Shift
+on a keyboard); Space rises and C sinks. You can't fly below the ground, and the map holds you 250 m past its edge.
+
+**Walk test** (`tools/walktest_cwood.py`; a 2 m person, running):
+
+| Walk | Result |
+|---|---|
+| The west road, the Fallen Crown's gate to the Colossus | 1,029 m, every one of its 177 points reached; from 74.9 m to 108.1 m up |
+| The east road, the castle gate to the Colossus | 808 m, all 139 points reached; feet within 0.08 m of the ground all the way |
+| The stair vine to the crown altar | all 320 steps, feet within 0.01 m of each step; on the crown floor, 80 m above the clearing |
+| Up to the Sun Shrine (it opened as I came near) | stopped 2.5 m from its middle, standing on its pad |
+| Flying 10 s looking up | climbed 67 m and went 123 m along |
+| Flying 10 s running | 700 m |
+| Diving at the ground | stopped 0.2 m above it; walking again, back on the ground |
+
+**What the laptop draws** (1280 × 800, per frame, shadows included): 4.6 million triangles and 378 draws for the
+whole map; 4.5 to 7.4 million walking (the most in the corrupted wood). To keep it that light:
+
+- Giants and trees farther than 220 m are drawn as light copies. The ordinary trees got light copies of their own (`tree_oak_far` is 68 triangles, `tree_pine_far` 32, `tree_dead_far` 40).
+- Only things near you cast shadows.
+- The walking shapes of the forest are built in 160 m squares as you come near.
+
+The map is built the first time you open it (about 0.7 s).
+
+**Files:** `src/cwood.js` (the map: ground, river, roads, the hexagons, towns, altars, what stands where),
+`src/cwood_data.js` (the map's heights, ground kinds and river line), `tools/make_cwood.py` (makes that from the
+Aethermoor map; `tools/aethermoor_B.npz` keeps the window of the map it needs), `tools/cwood_layout.mjs` →
+`models/colossus_wood_layout.json` (every piece, town, altar, road and the river, with heights).
+
 ## The Map
 
 One walkable land built from the scenes above. The Colossus stands in the north, with the Fallen Crown and the Wilds
@@ -340,7 +413,10 @@ four corner towers, fifteen wall sections, gate block and keep) is 2.6 MB.
 python3 tools/make_textures.py   # masters (1024 px) + game pack (512 px)
 python3 tools/pack.py            # game pack into the viewer
 python3 tools/pack_epic.py       # the ten epic altars (props/epic/) into the viewer
+python3 tools/make_cwood.py      # the Colossus Wood's ground from the Aethermoor map (or from tools/aethermoor_B.npz)
 python3 tools/build.py           # viewer -> out/index.html
+node tools/cwood_layout.mjs      # models/colossus_wood_layout.json
+python3 tools/walktest_cwood.py  # walk test: both roads, the stair vine, an epic altar, flying
 python3 tools/walktest.py        # walk test: road, gate, tower stair, wall walk
 python3 tools/walktest_village.py  # walk test: lane, into a cottage and a round hut, up a wall stair, along the wall walk
 python3 tools/walktest_wilds.py    # walk test: farm cottage, witch's hut steps, hill tower stair, wall walk over the hills

@@ -32,6 +32,7 @@ A prop is never modeled until he names it. Kit pieces can be proposed and built,
 | The Colossus (Dec 11): one corrupted tree 216 m tall on a mountain of crystal, and its valley | `kit/src/blight.js`, `kit/src/colossus.js` |
 | The Colossus stair vine (Dec 11): one vine grown into 320 climbable steps up to 80 m, plus thirty vines all round | `kit/src/blight.js` |
 | The altars (Dec 11): great altar and domed altar for the two towns, the grove and corrupted altars swallowed by giants, the crown altar on the Colossus | `kit/src/altars.js`, `kit/src/altarbits.js` |
+| The Colossus Wood (Dec 11): the whole map at spot B of the Aethermoor map, on its real ground, with walking and flying | `kit/src/cwood.js`, `kit/tools/make_cwood.py` |
 | Props: Signal, Foxfire and Faire lanterns (the Faire Lantern lights the farm cottage) | Fantasy Item repo, branch `claude/happy-brahmagupta-ro93nm` |
 | Props with pictures, not yet modeled: 24 (see Props, below) | Fantasy Item repo, `collections/altar-pieces-and-places/` |
 | Tents N1 to N4 and ruin buildings U1 to U5 (another conversation; the Fortune Tent is done) | Fantasy Item repo, branch `claude/ecstatic-gauss-9phwpg` |

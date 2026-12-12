@@ -20,6 +20,7 @@ import * as FO from './forest.js';
 import * as BW from './blightwood.js';
 import * as CO from './colossus.js';
 import * as WM from './world.js';
+import * as CW from './cwood.js';
 import { EPIC } from './epic_data.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -183,7 +184,10 @@ const VIEWS = {
   cfoot: { p: [CO.pathX(62) + 4, CO.ground(CO.pathX(62), 62) + 2, 62], t: [CO.HEART.x, 70, CO.HEART.z], fov: 78, inside: true },
   cside: { p: [260, 60, 60], t: [CO.HEART.x, 95, CO.HEART.z], fov: 50, inside: true },
   cvines: { p: [-70, 34, 100], t: [CO.HEART.x, 66, CO.HEART.z], fov: 62, inside: true },
-  athree: { p: [-150, 78, 178], t: [0, 8, 0], fov: 42 }, abird: { p: [0, 430, 40], t: [0, 0, 0], fov: 44 },
+  athree: { p: [-150, 78, 178], t: [0, 8, 0], fov: 42 },
+  cw_three: { p: [-1650, 1250, 1900], t: [0, 60, 0], fov: 40 }, cw_bird: { p: [0, 3300, 260], t: [0, 0, 0], fov: 46 },
+  cw_col: { p: [700, 230, 560], t: [100, 120, -120], fov: 46, inside: true }, cw_westv: { p: [-640, 210, -40], t: [-930, 100, -430], fov: 46, inside: true },
+  cw_eastv: { p: [600, 150, 330], t: [905, 90, 40], fov: 46, inside: true }, cw_riverv: { p: [-260, 110, 760], t: [300, 30, 560], fov: 50, inside: true }, abird: { p: [0, 430, 40], t: [0, 0, 0], fov: 44 },
   agreat: { p: [ALT.great.x + 10, 6, ALT.great.z + 50], t: [ALT.great.x, 22, ALT.great.z - 2], fov: 60, inside: true },
   adome: { p: [ALT.dome.x - 8, 5, ALT.dome.z + 36], t: [ALT.dome.x, 15, ALT.dome.z], fov: 62, inside: true },
   ainside: { p: [ALT.dome.x + 2, 2.8, ALT.dome.z + 9], t: [ALT.dome.x, 22, ALT.dome.z - 6], fov: 78, inside: true },
@@ -232,7 +236,7 @@ export function startViewer(el) {
   // the sun/moon keeps its direction; how far it stands and how much ground its shadows cover depends on the scene
   const keyVec = new THREE.Vector3(-40, 62, 46);
   function placeKey(wide) {
-    if (current === 'world' && world.visible) { const f = walking ? walker.p : controls.target; followKey(f.x, f.z, true); return; }
+    if ((current === 'world' && world.visible) || (current === 'cwood' && cw.grp.visible)) { const f = walking ? walker.p : controls.target; followKey(f.x, f.z, true); return; }
     const tgt = wide ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, 0, -20), d = wide ? 260 : keyVec.length(), e = wide ? 128 : 46;
     key.target.position.copy(tgt); key.position.copy(tgt).addScaledVector(keyVec.clone().normalize(), d);
     const sc = key.shadow.camera; sc.left = sc.bottom = -e; sc.right = sc.top = e; sc.near = wide ? 60 : 10; sc.far = wide ? 520 : 220; sc.updateProjectionMatrix();
@@ -277,7 +281,7 @@ export function startViewer(el) {
 
   // ---- scenes: one InstancedMesh per (piece, material); copies share geometry and textures
   const hsh = (x, z) => { const s = Math.sin(x * 12.9 + z * 78.2) * 43758.5; return s - Math.floor(s); };
-  function buildScene(name, plan, extras = []) {
+  function buildScene(name, plan, extras = [], opts = {}) {
     const grp = new THREE.Group(); grp.name = name; grp.visible = false; scene.add(grp);
     const byPiece = {}; for (const p of plan) (byPiece[p.piece] || (byPiece[p.piece] = [])).push(p);
     const geos = []; let tris = 0;
@@ -290,9 +294,9 @@ export function startViewer(el) {
         im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = mat !== 'glow';
         im.computeBoundingSphere(); grp.add(im);
         tris += g.attributes.position.count / 3 * list.length;
-        if (!NOCOLLIDE.has(mat) && !B.collide) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
+        if (!opts.noCollider && !NOCOLLIDE.has(mat) && !B.collide) for (const m of mtx) geos.push(g.clone().applyMatrix4(m));
       }
-      if (B.collide) for (const m of mtx) { const c = B.collide.clone().applyMatrix4(m); c.userData.noClimb = !B.climbable; geos.push(c); }   // giants: only their low collision shell
+      if (B.collide && !opts.noCollider) for (const m of mtx) { const c = B.collide.clone().applyMatrix4(m); c.userData.noClimb = !B.climbable; geos.push(c); }   // giants: only their low collision shell
     }
     // one-off meshes (a wall built along the ground, the ground itself): drawn as they are
     for (const E of extras) for (const [mat, g] of Object.entries(E.meshes)) {
@@ -300,7 +304,7 @@ export function startViewer(el) {
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       if (!NOCOLLIDE.has(mat)) geos.push(g.index ? g.toNonIndexed() : g);
     }
-    return { grp, plan, tris, extras, collider: makeCollider(geos), used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])) };
+    return { grp, plan, tris, extras, collider: opts.noCollider ? null : makeCollider(geos), used: Object.fromEntries(Object.entries(byPiece).map(([k, l]) => [k, l.length])) };
   }
   // the wilds: a height-field ground, a wall built along it, towers, huts and woods standing on it
   const terrain = (() => {
@@ -410,12 +414,15 @@ export function startViewer(el) {
   addMotes(SCENES.blight, BW, 2600); addMotes(SCENES.colossus, CO, 4200);
   // ---- near and far: every giant has a light far version. Giants within 160 m of the camera are drawn in
   // full; the rest use their far version. Re-sorted whenever the camera has moved 4 m.
-  function setupLOD(S, NEAR = 160) {
-    const kinds = {}; for (const p of S.plan) if (built[p.piece + '_far']) (kinds[p.piece] || (kinds[p.piece] = [])).push(p);
+  // opts.all: every piece swaps by distance (pieces with no far version keep their shape, but cast no shadow when far);
+  // opts.farNoShadow: far copies cast no shadow (on a map, shadows are drawn only round you)
+  function setupLOD(S, NEAR = 160, opts = {}) {
+    const kinds = {}; for (const p of S.plan) if ((built[p.piece + '_far'] && (opts.all || !p.piece.startsWith('tree_'))) || opts.all) (kinds[p.piece] || (kinds[p.piece] = [])).push(p);
     const L = Object.entries(kinds).map(([pn, list]) => {
       const mtx = list.map((p) => new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(p.s || 1, p.s || 1, p.s || 1)));
       const nearMeshes = S.grp.children.filter((o) => o.isInstancedMesh && o.name.startsWith(pn + '__'));
-      const farMeshes = Object.entries(built[pn + '_far'].meshes).map(([mat, g]) => { const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${pn}_far__${mat}`; im.castShadow = !NOSHADOW.has(mat); im.receiveShadow = true; S.grp.add(im); return im; });
+      const FB = built[pn + '_far'] || built[pn];
+      const farMeshes = Object.entries(FB.meshes).map(([mat, g]) => { const im = new THREE.InstancedMesh(g, mats[mat], list.length); im.name = `${pn}_far__${mat}`; im.castShadow = !NOSHADOW.has(mat) && !opts.farNoShadow; im.receiveShadow = true; S.grp.add(im); return im; });
       for (const m of [...nearMeshes, ...farMeshes]) m.frustumCulled = false;
       return { pn, list, mtx, nearMeshes, farMeshes };
     });
@@ -423,9 +430,9 @@ export function startViewer(el) {
     S.lod = (cam, force) => {
       if (!force && lastPos && lastPos.distanceTo(cam) < 4) return; lastPos = cam.clone(); const st = { near: 0, far: 0, nearTris: 0, farTris: 0 };
       for (const K of L) { let a = 0, b = 0;
-        K.list.forEach((p, i) => { const near = Math.hypot(p.x - cam.x, p.z - cam.z) < NEAR; for (const m of near ? K.nearMeshes : K.farMeshes) m.setMatrixAt(near ? a : b, K.mtx[i]); if (near) a++; else b++; });
+        K.list.forEach((p, i) => { const near = (opts.d3 ? Math.hypot(p.x - cam.x, p.z - cam.z, (p.y || 0) - cam.y) : Math.hypot(p.x - cam.x, p.z - cam.z)) < NEAR; for (const m of near ? K.nearMeshes : K.farMeshes) m.setMatrixAt(near ? a : b, K.mtx[i]); if (near) a++; else b++; });
         for (const m of K.nearMeshes) { m.count = a; m.instanceMatrix.needsUpdate = true; } for (const m of K.farMeshes) { m.count = b; m.instanceMatrix.needsUpdate = true; }
-        st.near += a; st.far += b; st.nearTris += a * built[K.pn].tris; st.farTris += b * built[K.pn + '_far'].tris; }
+        st.near += a; st.far += b; st.nearTris += a * built[K.pn].tris; st.farTris += b * (built[K.pn + '_far'] || built[K.pn]).tris; }
       S.lodState = st; if (!force) dirty = Math.max(dirty, 2);
     };
     S.lod(new THREE.Vector3(0, 0, 0), true);
@@ -511,22 +518,23 @@ export function startViewer(el) {
   function loadEpic(E) {
     if (E.obj || E.loading || epicBusy) return; E.loading = epicBusy = true;
     parseEpic(E.id).then((o) => {
-      E.loading = epicBusy = false; if (!world.visible) { disposeTree(o); return; }
-      o.position.set(E.x, E.y + 0.06, E.z); o.rotation.y = E.rot; world.add(o); E.obj = o; E.tris = o.userData.tris;
-      E.part = { key: 'epic' + E.id, bvh: soupBVH(o), noClimb: null, x: 0, z: 0, c: 1, s: 0, box: [E.x - 9, E.x + 9, E.z - 9, E.z + 9] }; worldParts.push(E.part);
+      const G = E.grp || world, Ps = E.parts || worldParts;
+      E.loading = epicBusy = false; if (!G.visible) { disposeTree(o); return; }
+      o.position.set(E.x, E.y + 0.06, E.z); o.rotation.y = E.rot; G.add(o); E.obj = o; E.tris = o.userData.tris;
+      E.part = { key: 'epic' + E.id, bvh: soupBVH(o), noClimb: null, x: 0, z: 0, c: 1, s: 0, box: [E.x - 9, E.x + 9, E.z - 9, E.z + 9] }; Ps.push(E.part);
       E.beacon.visible = false; shadowsStale = true; dirty = 3;
     }).catch((e) => { E.loading = epicBusy = false; E.failed = true; console.warn('altar', E.id, e); });
   }
   function unloadEpic(E) {
-    if (!E.obj) return; world.remove(E.obj); disposeTree(E.obj); E.obj = null; E.beacon.visible = true;
-    const i = worldParts.indexOf(E.part); if (i >= 0) worldParts.splice(i, 1); E.part = null; shadowsStale = true; dirty = 3;
+    if (!E.obj) return; (E.grp || world).remove(E.obj); disposeTree(E.obj); E.obj = null; E.beacon.visible = true;
+    const Ps = E.parts || worldParts, i = Ps.indexOf(E.part); if (i >= 0) Ps.splice(i, 1); E.part = null; shadowsStale = true; dirty = 3;
   }
   // the sun follows you on the map, so shadows are sharp where you are (they're redrawn only when something changes)
   let keyAt = null, shadowsStale = true;
   function followKey(fx, fz, force) {
     const sx = Math.round(fx / 24) * 24, sz = Math.round(fz / 24) * 24;
     if (!force && keyAt && keyAt[0] === sx && keyAt[1] === sz) return; keyAt = [sx, sz];
-    const near = walking, e = near ? 96 : 240, tgt = new THREE.Vector3(sx, WM.ground(sx, sz), sz);
+    const near = walking, e = near ? 96 : 240, tgt = new THREE.Vector3(sx, (current === 'cwood' ? CW.ground : WM.ground)(sx, sz), sz);
     key.target.position.copy(tgt); key.position.copy(tgt).addScaledVector(keyVec.clone().normalize(), 420);
     const sc = key.shadow.camera; sc.left = sc.bottom = -e; sc.right = sc.top = e; sc.near = 150; sc.far = 760; sc.updateProjectionMatrix();
     key.shadow.normalBias = near ? 0.1 : 0.2; key.target.updateMatrixWorld(); shadowsStale = true;
@@ -555,6 +563,102 @@ export function startViewer(el) {
       return [x, WM.ground(x, z) + 0.3, z, Math.atan2(-(E.x - x), -(E.z - z))]; }
     const [, rk, sk] = spot.split(':'), R = REG[rk], L = SPOTS[sk]; if (!R || !L) return null;
     const [x, z] = WM.toWorld(R, L[0], L[2]); return [x, Math.max(L[1], WM.ground(x, z)) + 0.3, z, L[3] + R.rot];
+  }
+
+  // ---- THE COLOSSUS WOOD: the whole map at spot B of the Aethermoor map (src/cwood.js). Built the first time you open it.
+  const cw = { grp: new THREE.Group(), built: false, parts: [], tiles: new Map(), epics: [] };
+  cw.grp.name = 'The Colossus Wood'; cw.grp.visible = false; scene.add(cw.grp);
+  const CWT = Object.fromEntries(CW.TOWNS.map((T) => [T.key, T]));
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x23394a, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.86, vertexColors: true });
+  function ensureCwood() {
+    if (cw.built) return; cw.built = true; const t0 = performance.now();
+    // the ground: every 6 m over 3.4 x 2.8 km (under the Fallen Crown its own ground is used)
+    { const [x0, x1, z0, z1] = CW.EXTENT, C = 6, nx = Math.round((x1 - x0) / C), nz = Math.round((z1 - z0) / C), W = nx + 1;
+      const pos = new Float32Array(W * (nz + 1) * 3), col = new Float32Array(W * (nz + 1) * 3), uv = new Float32Array(W * (nz + 1) * 2), deep = new Uint8Array(W * (nz + 1));
+      const own = CW.TOWNS.filter((T) => T.own);
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        const x = x0 + i * C, z = z0 + j * C, k = j * W + i; pos.set([x, CW.ground(x, z), z], k * 3); col.set(CW.tint(x, z), k * 3); uv.set([x / 4, -z / 4], k * 2);
+        for (const T of own) { const [lx, lz] = CW.toLocal(T, x, z), [a, b, c, d] = T.rect; if (lx > a + 5 && lx < b - 5 && lz > c + 5 && lz < d - 5) deep[k] = 1; }
+      }
+      const idx = new Uint32Array(nx * nz * 6); let n = 0;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (deep[a] && deep[b] && deep[c] && deep[d]) continue; idx[n++] = a; idx[n++] = c; idx[n++] = b; idx[n++] = b; idx[n++] = c; idx[n++] = d; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx.slice(0, n), 1)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mats.ground); m.name = 'cw_ground__ground'; m.receiveShadow = true; cw.grp.add(m);
+      cw.groundTris = n / 3; cw.parts.push({ key: 'ground', bvh: new MeshBVH(g.clone()), noClimb: null, x: 0, z: 0, c: 1, s: 0, box: CW.EXTENT }); }
+    // the river: a sheet of water along its line, at its level, darker where it runs through the corruption
+    { const P = CW.RIVER, pos = [], colr = [], hw = CW.RIVER_W / 2 + 4;
+      const L = P.map((p) => [-1, 1].map((s) => [p.x + p.nx * hw * s, p.level, p.z + p.nz * hw * s]));
+      for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, d] = L[i + 1]; pos.push(...a, ...c, ...b, ...b, ...c, ...d);
+        for (const q of [a, c, b, b, c, d]) { const cu = CW.corruption(q[0], q[2]); colr.push(1 + 0.9 * cu, 1 - 0.35 * cu, 1 + 0.5 * cu); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.computeVertexNormals();
+      if (g.attributes.normal.getY(0) < 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); }
+      const m = new THREE.Mesh(g, waterMat); m.name = 'cw_river__water'; m.receiveShadow = true; cw.grp.add(m); }
+    // the roads: flagstone strips laid on the ground
+    { const list = [];
+      for (const R of CW.ROADS) { const pos = [], w = R.w;
+        const L = R.pts.map((q, i) => { const nn = R.pts[Math.min(R.pts.length - 1, i + 1)], mm = R.pts[Math.max(0, i - 1)], dx = nn.x - mm.x, dz = nn.z - mm.z, l = Math.hypot(dx, dz) || 1;
+          return [-1, 1].map((s) => { const x = q.x - dz / l * w / 2 * s, z = q.z + dx / l * w / 2 * s; return [x, CW.ground(x, z) + 0.1, z]; }); });
+        for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, d] = L[i + 1]; pos.push(...a, ...b, ...c, ...c, ...b, ...d); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+        if (g.attributes.normal.getY(0) < 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); }
+        list.push(colourOf(metreUV(g, 3), 0.85)); }
+      for (const A of CW.EPIC_SPOTS) { if (A.id === 10) continue; const g = new THREE.CircleGeometry(8.5, 40).rotateX(-Math.PI / 2).translate(A.x, A.y + 0.06, A.z); list.push(colourOf(metreUV(g.toNonIndexed(), 3), 0.8)); }
+      const merged = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { const arr = new Float32Array(list.reduce((a, g) => a + g.attributes[k].array.length, 0)); let o = 0; for (const g of list) { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } merged.setAttribute(k, new THREE.BufferAttribute(arr, k === 'uv' ? 2 : 3)); }
+      const m = new THREE.Mesh(merged, roadMat); m.name = 'cw_roads__flag'; m.receiveShadow = true; cw.grp.add(m); cw.roadTris = merged.attributes.position.count / 3; }
+    // the castle keeps its yard inside the gate
+    { const T = CWT.castle, yd = yard.clone(), [x, z] = CW.toWorld(T, 0, -7.5); yd.position.set(x, T.y + 0.012, z); yd.rotation.y = T.rot; cw.grp.add(yd); }
+    // the forest, the Colossus and the kit's altars: one instanced scene (far giants drawn light)
+    const S = SCENES.cwood = buildScene('The Colossus Wood: forest', CW.plan(), [], { noCollider: true }); setupLOD(S, 220, { all: true, farNoShadow: true, d3: true });
+    // walking: the towns' own colliders (moved, turned and raised to their level), the ground, and the forest in tiles built as you come near
+    for (const T of CW.TOWNS) cw.parts.push({ key: T.key, bvh: SCENES[T.key].collider.bvh, noClimb: SCENES[T.key].collider.noClimb, x: T.x, z: T.z, y: T.y, c: T.c, s: T.s, box: CW.townBox(T, 2) });
+    cw.big = S.plan.filter((p) => p.piece === 'blight_colossus' || p.piece.startsWith('altar_'));
+    cw.small = S.plan.filter((p) => !cw.big.includes(p));
+    // the ten epic altars, opened as you come near
+    cw.epics = CW.EPIC_SPOTS.map((A) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: beaconTex, color: 0xffc98a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      sp.position.set(A.x, A.y + 5, A.z); sp.scale.set(14, 14, 1); cw.grp.add(sp);
+      return { ...A, name: EPIC.find((e) => e.id === A.id).name, obj: null, loading: false, part: null, beacon: sp, grp: cw.grp, parts: cw.parts };
+    });
+    cw.buildMs = Math.round(performance.now() - t0);
+  }
+  // one piece's walking shape, placed
+  const shapeOf = (p) => { const B = built[p.piece], m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y || 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r), new THREE.Vector3(p.s || 1, p.s || 1, p.s || 1));
+    const gs = B.collide ? [B.collide] : Object.entries(B.meshes).filter(([mat]) => !NOCOLLIDE.has(mat)).map(([, g]) => g);
+    return gs.map((g) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', (g.index ? g.toNonIndexed() : g).attributes.position.clone()); h.applyMatrix4(m); if (B.collide) h.userData.noClimb = !B.climbable; return h; }); };
+  const TILE = 160;
+  function cwTile(i, j) {   // the forest's walking shapes in one 160 m square, built once
+    const k = i * 1000 + j; if (cw.tiles.has(k)) return; const x0 = i * TILE, z0 = j * TILE, geos = [];
+    for (const p of cw.small) if (p.x >= x0 - 40 && p.x < x0 + TILE + 40 && p.z >= z0 - 40 && p.z < z0 + TILE + 40 && Math.floor(p.x / TILE) === i && Math.floor(p.z / TILE) === j) geos.push(...shapeOf(p));
+    const part = geos.length ? (() => { const c = makeCollider(geos); return { key: 'tile' + k, bvh: c.bvh, noClimb: c.noClimb, x: 0, z: 0, c: 1, s: 0, box: [x0 - 45, x0 + TILE + 45, z0 - 45, z0 + TILE + 45] }; })() : null;
+    cw.tiles.set(k, part); if (part) cw.parts.push(part);
+  }
+  function cwBig() { if (cw.bigDone) return; cw.bigDone = true;   // the Colossus and the altars: each its own walking shape
+    for (const p of cw.big) { const c = makeCollider(shapeOf(p)), r = p.piece === 'blight_colossus' ? 150 : 45; cw.parts.push({ key: p.piece, bvh: c.bvh, noClimb: c.noClimb, x: 0, z: 0, c: 1, s: 0, box: [p.x - r, p.x + r, p.z - r, p.z + r] }); } }
+  function cwNear(x, z) { cwBig(); const i0 = Math.floor(x / TILE), j0 = Math.floor(z / TILE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cwTile(i0 + a, j0 + b); }
+  function cwTick() {
+    const cam = camera.position, f = walking ? walker.p : controls.target, S = SCENES.cwood;
+    if (S && S.lod) { const before = S.lodState; S.lod(cam); if (S.lodState !== before) shadowsStale = true; }
+    for (const T of CW.TOWNS) { const G = SCENES[T.key]; if (!G || !G.lod) continue; const [lx, lz] = CW.toLocal(T, cam.x, cam.z); tmpV.set(lx, cam.y - T.y, lz); G.lod(tmpV); }
+    { const T = CWT.ruins, [lx, lz] = CW.toLocal(T, cam.x, cam.z), near = Math.hypot(lx - treeMid.x, lz - treeMid.z) < 80; for (const o of SCENES.ruins.grp.children) if (o.isInstancedMesh && o.name.startsWith('lantern_')) o.visible = near; }
+    if (walking && !walker.fly) cwNear(walker.p.x, walker.p.z);
+    const ds = cw.epics.map((E) => ({ E, d: Math.hypot(E.x - f.x, E.z - f.z) })).sort((a, b) => a.d - b.d);
+    for (const { E, d } of ds) if (d > 270) unloadEpic(E);
+    ds.filter(({ E }) => E.obj).slice(3).forEach(({ E }) => unloadEpic(E));
+    const next = ds.find(({ E, d }, i) => i < 3 && d < 180 && !E.obj && !E.failed); if (next) loadEpic(next.E);
+    followKey(f.x, f.z, false);
+    if (shadowsStale) { renderer.shadowMap.needsUpdate = true; shadowsStale = false; }
+  }
+  function cwSpot(spot) {
+    if (spot.startsWith('cw_alt')) { const E = cw.epics.find((e) => e.id === +spot.slice(6)), fx = Math.sin(E.rot), fz = Math.cos(E.rot), x = E.x + fx * 15, z = E.z + fz * 15;
+      return [x, CW.ground(x, z) + 0.3, z, Math.atan2(-(E.x - x), -(E.z - z))]; }
+    if (spot.startsWith('cw_kit')) { const A = CW.KIT_ALTARS[+spot.slice(6)], d = A.piece === 'altar_great' || A.piece === 'altar_dome' ? 30 : 28, x = A.x + Math.sin(A.rot) * d, z = A.z + Math.cos(A.rot) * d;
+      return [x, CW.ground(x, z) + 0.3, z, Math.atan2(-(A.x - x), -(A.z - z))]; }
+    if (spot === 'cw_crown' || spot === 'cw_stair') { const C = CW.COL, Bc = built.blight_colossus, S = Bc.stair;
+      if (spot === 'cw_stair') { const a = S[0], b = S[8]; return [C.x + a[0] + (a[0] - b[0]) * 0.4, C.y + a[1] - 0.25, C.z + a[2] + (a[2] - b[2]) * 0.4, face(a[0], a[2], b[0], b[2])]; }
+      const Cr = Bc.crown, px = C.x + Cr.x + Cr.out[0] * 4.6, pz = C.z + Cr.z + Cr.out[1] * 4.6; return [px, C.y + Cr.y + 0.05, pz, face(px, pz, px + Cr.out[0], pz + Cr.out[1])]; }
+    if (spot.startsWith('cw:')) { const [, tk, sk] = spot.split(':'), T = CWT[tk], L = SPOTS[sk]; const [x, z] = CW.toWorld(T, L[0], L[2]); return [x, T.y + L[1] + 0.3, z, L[3] + T.rot]; }
+    const P = CW.spots()[spot]; if (!P) return null; return [P[0], P[1] + 0.3, P[2], face(P[0], P[2], P[3], P[4])];
   }
   const pointLights = [];
   // ---- real props from his item repo: the Faire Lantern lights the farm cottage
@@ -598,7 +702,7 @@ export function startViewer(el) {
   // near and far: the full lanterns (12,000+ triangles each) are drawn only when the camera is within 80 m of the tree;
   // from further away only their glow shows
   const treeMid = new THREE.Vector3(RU.TREE.x, RU.TREE.y + 30, RU.TREE.z);
-  const lanternLod = () => { if (current === 'world') { worldTick(); return; } if (SCENES[current] && SCENES[current].lod) SCENES[current].lod(camera.position); if (current !== 'ruins') return; const near = camera.position.distanceTo(treeMid) < 80;
+  const lanternLod = () => { if (current === 'world') { worldTick(); return; } if (current === 'cwood') { cwTick(); return; } if (SCENES[current] && SCENES[current].lod) SCENES[current].lod(camera.position); if (current !== 'ruins') return; const near = camera.position.distanceTo(treeMid) < 80;
     for (const o of SCENES.ruins.grp.children) if (o.isInstancedMesh && o.name.startsWith('lantern_')) o.visible = near; };
   Promise.all(LANTERN_KINDS.map((k) => parseGLB(k.b64))).then((scenes) => {
     LANTERN_KINDS.forEach((K, ki) => {
@@ -635,14 +739,19 @@ export function startViewer(el) {
     return { tris: B.tris, size: s, snaps: B.snaps };
   }
   function setMode(m) {
-    const inWorld = m === 'world';
-    if (inWorld) { current = 'world'; walker.world = worldParts; walker.home = worldSpot('w_cross').slice(0, 3); }
-    else { walker.world = null; walker.home = null; if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; walker.noClimb = SCENES[m].collider.noClimb; } }
-    for (const [k, S] of Object.entries(SCENES)) { const R = inWorld && REG[k]; S.grp.position.set(R ? R.x : 0, 0, R ? R.z : 0); S.grp.rotation.y = R ? R.rot : 0; S.grp.visible = inWorld ? !!R || k === 'between' : k === m; }
-    world.visible = inWorld; ground.visible = !inWorld; for (const L of pointLights) L.visible = !inWorld;
+    const inWorld = m === 'world', inCw = m === 'cwood', map = inWorld || inCw;
+    if (inCw) ensureCwood();
+    walker.bounds = null; walker.flyFloor = null;
+    if (inWorld) { current = 'world'; walker.world = worldParts; walker.home = worldSpot('w_cross').slice(0, 3); walker.flyFloor = WM.ground; }
+    else if (inCw) { current = 'cwood'; walker.world = cw.parts; walker.home = cwSpot('cw_foot').slice(0, 3); walker.flyFloor = CW.ground; walker.bounds = [CW.PLAY[0] - 250, CW.PLAY[1] + 250, CW.PLAY[2] - 250, CW.PLAY[3] + 250]; }
+    else { walker.world = null; walker.home = null; walker.fly = false; if (SCENES[m]) { current = m; walker.bvh = SCENES[m].collider.bvh; walker.noClimb = SCENES[m].collider.noClimb; } }
+    for (const [k, S] of Object.entries(SCENES)) { const R = inWorld && REG[k], T = inCw && CWT[k]; S.grp.position.set(R ? R.x : T ? T.x : 0, T ? T.y : 0, R ? R.z : T ? T.z : 0); S.grp.rotation.y = R ? R.rot : T ? T.rot : 0;
+      S.grp.visible = inWorld ? !!R || k === 'between' : inCw ? !!T || k === 'cwood' : k === m; }
+    world.visible = inWorld; cw.grp.visible = inCw; ground.visible = !map; for (const L of pointLights) L.visible = !map;
     if (!inWorld) for (const E of epics) unloadEpic(E);
-    renderer.shadowMap.autoUpdate = !inWorld; renderer.shadowMap.needsUpdate = true; keyAt = null;
-    camera.far = inWorld ? 3200 : 600; camera.updateProjectionMatrix(); controls.maxDistance = inWorld ? 2400 : 480;
+    if (!inCw) for (const E of cw.epics) unloadEpic(E);
+    renderer.shadowMap.autoUpdate = !map; renderer.shadowMap.needsUpdate = true; keyAt = null;
+    camera.far = inWorld ? 3200 : inCw ? 7000 : 600; camera.updateProjectionMatrix(); controls.maxDistance = inWorld ? 2400 : inCw ? 4600 : 480;
     road.visible = yard.visible = m === 'castle' || m === 'village'; shelf.visible = m === 'shelf';
     const big = m === 'wilds' || m === 'ruins' || m === 'forest' || m === 'blight' || m === 'colossus' || m === 'altars'; ground.position.y = big ? -0.06 : 0; placeKey(big); dirty = 3;
   }
@@ -698,8 +807,9 @@ export function startViewer(el) {
   }
   function setWalk(on, spot = 'road') {
     walking = on; walker.on = on; controls.enabled = !on;
-    if (on) { setMode(current); const W = current === 'world'; scene.fog.near = W ? 150 : 60; scene.fog.far = W ? 820 : 170; camera.fov = 72; camera.near = W ? 0.12 : 0.05; camera.updateProjectionMatrix(); const S = (W ? worldSpot(spot) : null) || stairSpot(spot) || SPOTS[spot]; walker.place(S[0], S[1], S[2], S[3]); keyAt = null; }
-    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : current === 'blight' ? 'bthree' : current === 'colossus' ? 'cthree' : current === 'altars' ? 'athree' : current === 'world' ? 'wo_three' : 'three');
+    if (on) { setMode(current); const C = current === 'cwood', W = current === 'world' || C; scene.fog.near = W ? 150 : 60; scene.fog.far = C ? 1100 : W ? 820 : 170; camera.fov = 72; camera.near = W ? 0.12 : 0.05; camera.updateProjectionMatrix();
+      const S = (C ? cwSpot(spot) : current === 'world' ? worldSpot(spot) : null) || stairSpot(spot) || SPOTS[spot]; if (C && !walker.fly) cwNear(S[0], S[2]); walker.place(S[0], S[1], S[2], S[3]); keyAt = null; }
+    else setView(current === 'village' ? 'vthree' : current === 'wilds' ? 'wthree' : current === 'ruins' ? 'rthree' : current === 'forest' ? 'fthree' : current === 'blight' ? 'bthree' : current === 'colossus' ? 'cthree' : current === 'altars' ? 'athree' : current === 'world' ? 'wo_three' : current === 'cwood' ? 'cw_three' : 'three');
     dirty = 3;
   }
   function frame() {
@@ -760,6 +870,9 @@ export function startViewer(el) {
     return out;
   }
   const sceneStats = (k) => {
+    if (k === 'cwood') { ensureCwood(); const S = SCENES.cwood, used = { ...S.used }; let copies = S.plan.length;
+      for (const T of CW.TOWNS) { const G = SCENES[T.key]; copies += G.plan.length; for (const [p, n] of Object.entries(G.used)) used[p] = (used[p] || 0) + n; }
+      const open = cw.epics.filter((E) => E.obj); return { tris: S.tris, copies, kinds: Object.keys(used).length, used, mapGround: cw.groundTris, roads: cw.roadTris, lod: S.lodState, altarsOpen: open.map((E) => E.name), altarTris: open.reduce((a, E) => a + E.tris, 0), buildMs: cw.buildMs, tiles: cw.tiles.size }; }
     if (k !== 'world') return { tris: SCENES[k].tris, copies: SCENES[k].plan.length, kinds: Object.keys(SCENES[k].used).length, used: SCENES[k].used };
     const used = {}; let tris = worldTerrain.tris + worldRoads.tris, copies = 0;
     for (const R of [...WM.REGIONS, { key: 'between' }]) { const S = SCENES[R.key]; tris += S.tris; copies += S.plan.length; for (const [p, n] of Object.entries(S.used)) used[p] = (used[p] || 0) + n; }
@@ -778,7 +891,7 @@ export function startViewer(el) {
   }
   const stats = { lanternTree, buildMs, sceneTris: SCENES.castle.tris, copies: SCENES.castle.plan.length, pieces: Object.fromEntries(Object.entries(built).map(([k, B]) => [k, B.tris])), scene: sceneStats };
   return {
-    THREE, RU, FO, BW, CO, ALT, WM, SCENES, epics, worldParts, showEpic, EPIC_NAMES: EPIC.map((e) => [e.id, e.name]), loadEpic, unloadEpic, mats, shelf, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
+    THREE, RU, FO, BW, CO, ALT, WM, CW, cw, cwTick, cwSpot, cwNear, ensureCwood, setFly: (on) => { walker.fly = on; if (!on) walker.vy = 0; dirty = 3; }, SCENES, epics, worldParts, showEpic, EPIC_NAMES: EPIC.map((e) => [e.id, e.name]), loadEpic, unloadEpic, mats, shelf, renderer, scene, camera, controls, built, stats, exportAll, run, groundAt, wallPoints, FARM, WITCH, applyPreset, ready, PRESETS, get preset() { return presetKey; }, get current() { return current; }, setView, setMode, showPiece, setWalk, walker, collider,
     get walking() { return walking; }, render: () => { if (walking) walker.update(0.016); else controls.update(); lanternLod(); composer.render(); },
   };
 }

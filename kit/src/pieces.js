@@ -674,6 +674,28 @@ export function treeDead() {
   return K.finish(107);
 }
 
+// far versions of the ordinary trees, for a whole map seen from afar: the same size and colours, a tenth the triangles
+export function treeOakFar() {
+  const K = new Kit('tree_oak_far'); const r = rng(101);
+  limb(K, 'beam', V3(0, -0.3, 0), V3(0.2, 4.6, 0.1), 0.48, 0.26, 4);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + r(), d = i === 0 ? 0.3 : 1.7, g = new THREE.IcosahedronGeometry(i === 0 ? 2.8 : 2.1, 0); g.scale(1, 0.78, 1); K.add('foliage', g, M(Math.cos(a) * d, 6.2 + i * 0.2, Math.sin(a) * d)); }
+  return K.finish(101);
+}
+export function treePineFar() {
+  const K = new Kit('tree_pine_far');
+  limb(K, 'beam', V3(0, -0.3, 0), V3(0, 9.0, 0), 0.36, 0.1, 4);
+  K.add('needles', new THREE.ConeGeometry(2.9, 5.2, 6), M(0, 4.6, 0)); K.add('needles', new THREE.ConeGeometry(1.9, 4.2, 6), M(0, 8.0, 0, 0.5));
+  return K.finish(103);
+}
+export function treeDeadFar() {
+  const K = new Kit('tree_dead_far'); const r = rng(107);
+  let p = V3(0, -0.3, 0); const pts = [p];
+  for (let i = 0; i < 5; i++) { p = p.clone().add(V3(Math.sin(i * 1.7) * 0.5, 1.3, Math.cos(i * 1.3) * 0.4)); pts.push(p); }
+  limb(K, 'beam', pts[0], pts[3], 0.46, 0.3, 4); limb(K, 'beam', pts[3], pts[5], 0.3, 0.14, 4);
+  for (let i = 2; i < pts.length; i++) { const a = r() * 6.283; limb(K, 'beam', pts[i], pts[i].clone().add(V3(Math.cos(a) * 2.2, 1.6, Math.sin(a) * 2.2)), 0.14, 0.05, 3); }
+  return K.finish(107);
+}
+
 // ---- THE LONELY FARMER'S HOMESTEAD ------------------------------------------------------------------
 // plank cottage on a stone footing, thatched roof, porch, woodshed with a log pile, well, haystack,
 // a split-rail fence round the garden, a scarecrow. Cottage door faces +z. About 22 × 18 m.
@@ -835,7 +857,7 @@ export const PIECES = {
   wall_end_ruin: () => wallStraight(4, { name: 'wall_end_ruin', endRuin: true, seed: 71 }),
   wall_corner: wallCorner,
   hut_round: hutRound, hut_long: () => hutLong(), hut_ruin: () => hutLong({ ruin: true }),
-  hut_farm: hutFarm, hut_witch: hutWitch, tree_oak: treeOak, tree_pine: treePine, tree_dead: treeDead,
+  hut_farm: hutFarm, hut_witch: hutWitch, tree_oak: treeOak, tree_pine: treePine, tree_dead: treeDead, tree_oak_far: treeOakFar, tree_pine_far: treePineFar, tree_dead_far: treeDeadFar,
   wall_slope_16m_up2m: () => wallSlope(16, 2), wall_slope_16m_up4m: () => wallSlope(16, 4), wall_joint_pier: wallPier, tower_footing: towerFooting, tower: () => tower(), tower_corner: () => tower({ name: 'tower_corner', walk: [90, 180], ground: 135 }),
   tower_ruin: () => tower({ name: 'tower_corner_ruin', walk: [90, 180], ground: 135, ruin: true }), gate_block: gateBlock, keep_great_hall: keepHall, prop_banner: bannerProp,
 };

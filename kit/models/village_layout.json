@@ -1084,6 +1084,9 @@
   ],
   "tree_pine": [],
   "tree_dead": [],
+  "tree_oak_far": [],
+  "tree_pine_far": [],
+  "tree_dead_far": [],
   "wall_slope_16m_up2m": [
    {
     "at": [
